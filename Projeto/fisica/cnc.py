@@ -84,7 +84,6 @@ if __name__ == "__main__":
     print(repr(cria_mensagem(np.array([300.0 , 400.0]))))
 
     conexao = inicia_conexao()
-    sleep(5)
     inicia_homing(conexao)
 
     pontos = [[0.0 , 0.0], [200.0 , 50.0], [100.0 , 300.0], [150.0 , 100.0],[100.0 , 50.0], [100.0 , 150.0]]
