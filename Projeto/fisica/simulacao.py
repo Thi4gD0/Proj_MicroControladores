@@ -12,6 +12,7 @@ def aceleracao_gravitacional(foguete, planeta):
     modulo_de_r = np.linalg.norm(r)
     return -planeta["mi"] * r / modulo_de_r ** 3
 
+
 # calcula a movimentacao do foguete, com sua velocidade e posicao, 
 # de acordo com um planeta e variacao com o tempo
 
@@ -22,6 +23,43 @@ def movimenta_foguete(foguete, planeta, dt, comando=None):
     foguete["velocidade"] = foguete["velocidade"] + a * dt
     foguete["posicao"] = foguete["posicao"] + foguete["velocidade"] * dt
     return foguete
+
+
+# aplica os comando vindos do usuario e calcula consumo de combustivel, 
+# potencia e angulo da nave
+
+def aplica_comando(foguete, comando, dt):
+    if "angulo" in comando:
+        foguete["angulo"] = comando["angulo"]
+
+    elif "girar" in comando:
+        foguete["angulo"] = foguete["angulo"] + comando["girar"] * VELOCIDADE_GIRO * dt
+
+    foguete["combustivel"] = max(0 , foguete["combustivel"] - foguete["consumo_max"] * comando["acelerador"] * dt)
+
+    if foguete["combustivel"] > 0:
+        intensidade = foguete["forca_max"] * comando["acelerador"]/foguete["massa"]
+        direcao = np.array([np.cos(foguete["angulo"]) , np.sin(foguete["angulo"])])
+        return intensidade * direcao
+    return np.array([0.0 , 0.0])
+
+
+# executa um passo completo da simulacao: aplica o comando, move o foguete,
+# verifica os eventos e devolve o estado atual para a interface
+
+def passo_simulacao(foguete, planeta, alvo, comando=None):
+    movimenta_foguete(foguete, planeta, DELTA_T, comando)
+    evento = verifica_eventos(foguete, planeta, alvo)
+
+    estado = {
+        "posicao": foguete["posicao"],
+        "velocidade": foguete["velocidade"],
+        "angulo": foguete["angulo"],
+        "combustivel": foguete["combustivel"] / COMBUSTIVEL_MAX * 100,
+        "evento": evento,
+    }
+    return estado
+
 
 # calcula a area limite usada na simulacao, baseada na altura e larrgura da caixa
 
@@ -70,23 +108,6 @@ def valida_parametros(foguete, planeta, alvo):
     
     return None
 
-# aplica os comando vindos do usuario e calcula consumo de combustivel, 
-# potencia e angulo da nave
-
-def aplica_comando(foguete, comando, dt):
-    if "angulo" in comando:
-        foguete["angulo"] = comando["angulo"]
-
-    elif "girar" in comando:
-        foguete["angulo"] = foguete["angulo"] + comando["girar"] * VELOCIDADE_GIRO * dt
-
-    foguete["combustivel"] = max(0 , foguete["combustivel"] - foguete["consumo_max"] * comando["acelerador"] * dt)
-
-    if foguete["combustivel"] > 0:
-        intensidade = foguete["forca_max"] * comando["acelerador"]/foguete["massa"]
-        direcao = np.array([np.cos(foguete["angulo"]) , np.sin(foguete["angulo"])])
-        return intensidade * direcao
-    return np.array([0.0 , 0.0])
 
 # verifica o estado do foguete a cada passo: colisao, saida da caixa, 
 # alvo atingido ou sem combustivel
@@ -109,21 +130,6 @@ def verifica_eventos(foguete, planeta, alvo):
 
     return "voando"
 
-# executa um passo completo da simulacao: aplica o comando, move o foguete,
-# verifica os eventos e devolve o estado atual para a interface
-
-def passo_simulacao(foguete, planeta, alvo, comando=None):
-    movimenta_foguete(foguete, planeta, DELTA_T, comando)
-    evento = verifica_eventos(foguete, planeta, alvo)
-
-    estado = {
-        "posicao": foguete["posicao"],
-        "velocidade": foguete["velocidade"],
-        "angulo": foguete["angulo"],
-        "combustivel": foguete["combustivel"] / COMBUSTIVEL_MAX * 100,
-        "evento": evento,
-    }
-    return estado
 
 if __name__ == "__main__":
 
