@@ -15,40 +15,51 @@ def aceleracao_gravitacional(foguete, planeta):
 
 # calcula a movimentacao do foguete, com sua velocidade e posicao, 
 # de acordo com um planeta e variacao com o tempo
+# acelerador e giro sao os botoes do jogador (explicados na aplica_motor)
 
-def movimenta_foguete(foguete, planeta, dt, comando=None):
+def movimenta_foguete(foguete, planeta, dt, acelerador=0, giro=0):
     a = aceleracao_gravitacional(foguete, planeta)
-    if (comando is not None):
-        a = a + aplica_comando(foguete, comando, dt)
+    a = a + aplica_motor(foguete, acelerador, giro, dt)
     foguete["velocidade"] = foguete["velocidade"] + a * dt
     foguete["posicao"] = foguete["posicao"] + foguete["velocidade"] * dt
     return foguete
 
 
-# aplica os comando vindos do usuario e calcula consumo de combustivel, 
-# potencia e angulo da nave
+# aplica os botoes do jogador: gira a nave, gasta combustivel e calcula o empuxo
+#   acelerador (int): 1 = motor ligado, 0 = motor desligado
+#   giro       (int): -1 = gira para a esquerda, 1 = gira para a direita, 0 = nao gira
+# o foguete["angulo"] e o angulo da nave em radianos, medido no sentido
+# anti-horario, por isso girar para a esquerda (-1) aumenta o angulo
 
-def aplica_comando(foguete, comando, dt):
-    if "angulo" in comando:
-        foguete["angulo"] = comando["angulo"]
+def aplica_motor(foguete, acelerador, giro, dt):
+    foguete["angulo"] = foguete["angulo"] - giro * VELOCIDADE_GIRO * dt
 
-    elif "girar" in comando:
-        foguete["angulo"] = foguete["angulo"] + comando["girar"] * VELOCIDADE_GIRO * dt
-
-    foguete["combustivel"] = max(0 , foguete["combustivel"] - foguete["consumo_max"] * comando["acelerador"] * dt)
+    foguete["combustivel"] = max(0 , foguete["combustivel"] - foguete["consumo_max"] * acelerador * dt)
 
     if foguete["combustivel"] > 0:
-        intensidade = foguete["forca_max"] * comando["acelerador"]/foguete["massa"]
+        intensidade = foguete["forca_max"] * acelerador/foguete["massa"]
         direcao = np.array([np.cos(foguete["angulo"]) , np.sin(foguete["angulo"])])
         return intensidade * direcao
     return np.array([0.0 , 0.0])
 
 
-# executa um passo completo da simulacao: aplica o comando, move o foguete,
-# verifica os eventos e devolve o estado atual para a interface
+# executa um passo de DELTA_T segundos da simulacao: aplica os botoes,
+# move o foguete, verifica os eventos e devolve o estado atual
+#
+# recebe:
+#   foguete, planeta, alvo (dict): criados com cria_foguete, cria_planeta e cria_alvo
+#   acelerador (int): 1 = motor ligado, 0 = motor desligado
+#   giro       (int): -1 = esquerda, 1 = direita, 0 = nao gira
+#
+# devolve o estado (dict):
+#   "posicao"     (np.array [x, y] de float): mm, origem no centro da mesa
+#   "velocidade"  (np.array [vx, vy] de float): mm/s
+#   "angulo"      (float): rad, para onde o bico aponta
+#   "combustivel" (float): % de 0 a 100
+#   "evento"      (str): "voando", "colisao", "fora_da_caixa", "alvo_atingido" ou "sem_combustivel"
 
-def passo_simulacao(foguete, planeta, alvo, comando=None):
-    movimenta_foguete(foguete, planeta, DELTA_T, comando)
+def passo_simulacao(foguete, planeta, alvo, acelerador=0, giro=0):
+    movimenta_foguete(foguete, planeta, DELTA_T, acelerador, giro)
     evento = verifica_eventos(foguete, planeta, alvo)
 
     estado = {
@@ -141,11 +152,12 @@ if __name__ == "__main__":
     print("--- GRAVIDADE E MOTOR ---")
     f = cria_foguete(POSICAO_INICIAL, [0.0, 0.0])
     print("Gravidade (esperado [-39.48 0]):", aceleracao_gravitacional(f, planeta))
-    print("Motor (esperado [10 0]):", aplica_comando(f, {"girar": 0, "acelerador": 1}, DELTA_T))
-    print("Combustivel (esperado 99.95):", f["combustivel"])
+    print("Motor (esperado [10 0]):", aplica_motor(f, 1, 0, DELTA_T))
+    print("Combustivel (esperado 19.95):", f["combustivel"])
 
     f = cria_foguete(POSICAO_INICIAL, [0.0, 62.83])
-    movimenta_foguete(f, planeta, DELTA_T, {"angulo": np.pi / 2, "acelerador": 1})
+    f["angulo"] = np.pi / 2
+    movimenta_foguete(f, planeta, DELTA_T, 1, 0)
     print("Motor + gravidade (esperado [-0.39 62.93]):", f["velocidade"])
 
     print("--- EVENTOS ---")
@@ -160,13 +172,14 @@ if __name__ == "__main__":
 
     print("--- PARTIDA (motor ligado por 2 s) ---")
     f = cria_foguete(POSICAO_INICIAL, [0.0, 62.83])
+    f["angulo"] = np.pi / 2
     for i in range(3000):
         if i < 200:
-            comando = {"angulo": np.pi / 2, "acelerador": 1}
+            acelerador = 1
         else:
-            comando = {"angulo": np.pi / 2, "acelerador": 0}
+            acelerador = 0
 
-        estado = passo_simulacao(f, planeta, alvo, comando)
+        estado = passo_simulacao(f, planeta, alvo, acelerador, 0)
 
         if (i + 1) % 100 == 0:
             print("%.1f s  combustivel %.1f%%  evento %s" % ((i + 1) * DELTA_T, estado["combustivel"], estado["evento"]))

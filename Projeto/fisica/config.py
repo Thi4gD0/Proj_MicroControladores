@@ -84,14 +84,6 @@ ESPERA_HOMING = 10.0
 # velocidade media da cnc em mm por segundo
 VELOCIDADE_CNC = 50.0
 
-# --jogo na interface-- #
-# passos da fisica calculados a cada ciclo de 100 ms da interface
-# 10 = tempo real, 5 = metade da velocidade (ajuda a cnc a acompanhar)
-PASSOS_POR_CICLO = 10
-
-# tempo maximo de uma partida em seg
-TEMPO_MAXIMO_JOGO = 60.0
-
 # calcula velocidade do fogute na orbita v = √(μ / r) 
 
 def velocidade_orbital(mi, r):

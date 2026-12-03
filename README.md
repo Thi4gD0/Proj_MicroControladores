@@ -3,9 +3,9 @@
 # 🚀 Simulador de Órbita — Módulo de Simulação Física
 
 > **Etapa atual:** Semana 4 — Integração e calibração (entrega em 03/12)
-> **Status:** 🟢 Física, comunicação com a CNC e teste de jogo prontos · 🟢 Trajetória testada na CNC real · 🟢 Interface integrada à física e à CNC · 🟡 Animação ao vivo no matplotlib (colega da interface) e calibração final
+> **Status:** 🟢 Física, comunicação com a CNC e teste de jogo prontos · 🟢 Trajetória testada na CNC real · 🟢 `passo_simulacao` pronta para a interface · 🟡 Interface e gráficos do jogo (colega) e calibração final
 
-Este módulo é o "cérebro físico" do simulador: ele calcula como o foguete se move sob a gravidade de um planeta e o empuxo do próprio motor, e envia a trajetória para a CNC, que move o foguete sobre a mesa com um eletroímã. Na interface gráfica, a pessoa escolhe o planeta, o alvo e a partida, e depois controla o foguete em tempo real com os botões.
+Este módulo é o "cérebro físico" do simulador: ele calcula como o foguete se move sob a gravidade de um planeta e o empuxo do próprio motor, e envia a trajetória para a CNC, que move o foguete sobre a mesa com um eletroímã. A interface gráfica é feita pelo colega do grupo: ela chama a `passo_simulacao` com os botões apertados e desenha o jogo, e a CNC anda junto com o jogo.
 
 O simulador é voltado para **crianças**, por isso algumas simplificações foram escolhidas de propósito (planetas fixos, combustível sem peso).
 
@@ -30,10 +30,10 @@ O simulador é voltado para **crianças**, por isso algumas simplificações for
 - [x] Teste de jogo com comandos do jogador e GIFs (`teste_jogada.py`).
 
 **Semana 4 — Integração com a interface e calibração**
-- [x] Interface gráfica ligada à física e à CNC: barras de parâmetros antes do jogo e botões em tempo real.
+- [x] Botões do jogador como dois inteiros (`acelerador` e `giro`) na `passo_simulacao`, sem dicionário.
 - [x] Homing passado para o código do Arduino (o Python não envia mais o `H`).
 - [x] Passos maiores para a CNC (`PASSOS_POR_ENVIO = 50`) e esperas calculadas pela distância.
-- [ ] Animação ao vivo no matplotlib dentro da interface (colega da interface).
+- [ ] Interface e gráficos do jogo usando a `passo_simulacao` (colega da interface).
 - [ ] Calibrar `VELOCIDADE_CNC`, `ESPERA_HOMING` e `INTERVALO_ENVIO` com a CNC real.
 - [ ] Testar o eletroímã e o foguete impresso em 3D.
 - [ ] Dois planetas e testes com pytest (se der tempo).
@@ -77,7 +77,7 @@ O planeta padrão (Terra) foi escolhido para que uma órbita de raio 100 mm leve
 μ ≈ 394.800 mm³/s²      g ≈ 438,67 mm/s²      v orbital ≈ 62,83 mm/s      v escape ≈ 88,8 mm/s
 ```
 
-Na interface, a gravidade é escolhida em **m/s²** (Terra 9,8, Marte 3,7, Lua 1,6, Júpiter 24,8) e convertida para a escala do projeto: `g = GRAVIDADE_PLANETA × valor / 9,81`.
+A gravidade do `cria_planeta` está na escala do projeto (mm/s²). Para usar um valor em **m/s²** (Terra 9,8, Marte 3,7, Lua 1,6, Júpiter 24,8), basta converter: `g = GRAVIDADE_PLANETA × valor / 9,81`.
 
 ---
 
@@ -85,7 +85,6 @@ Na interface, a gravidade é escolhida em **m/s²** (Terra 9,8, Marte 3,7, Lua 1
 
 ```
 Projeto/
-├── interface.py          # interface gráfica (Tkinter) ligada à física e à CNC
 ├── execucao_da_cnc.py    # executa uma trajetória sem motor e envia para a CNC
 ├── teste_jogada.py       # teste de jogo: missões, comandos do jogador e GIFs
 ├── validacao.py          # validação da órbita circular
@@ -124,8 +123,6 @@ Projeto/
 | | `ESPERA_INICIAL` | 5.0 | s para a CNC chegar ao primeiro ponto (`execucao_da_cnc`) |
 | CNC | `ESPERA_HOMING` | 10.0 | s que a CNC leva para fazer o homing sozinha ao conectar |
 | | `VELOCIDADE_CNC` | 50.0 | mm/s (usada para calcular as esperas pela distância) |
-| Jogo na interface | `PASSOS_POR_CICLO` | 10 | passos a cada 100 ms (10 = tempo real, 5 = metade da velocidade) |
-| | `TEMPO_MAXIMO_JOGO` | 60.0 | s |
 
 `MODO_TESTE = True` imprime as mensagens no terminal em vez de enviá-las pela Serial, permitindo testar todo o fluxo sem o Arduino.
 
@@ -142,12 +139,12 @@ Projeto/
 | Função | O que faz | Retorno |
 |---|---|---|
 | `aceleracao_gravitacional(foguete, planeta)` | Puxão da gravidade na posição atual | Vetor aceleração (mm/s²) |
-| `aplica_comando(foguete, comando, dt)` | Atualiza o ângulo, gasta combustível e calcula o empuxo | Vetor aceleração do motor (mm/s²) |
-| `movimenta_foguete(foguete, planeta, dt, comando=None)` | Avança um passo somando gravidade e motor | O foguete atualizado |
+| `aplica_motor(foguete, acelerador, giro, dt)` | Atualiza o ângulo, gasta combustível e calcula o empuxo | Vetor aceleração do motor (mm/s²) |
+| `movimenta_foguete(foguete, planeta, dt, acelerador=0, giro=0)` | Avança um passo somando gravidade e motor | O foguete atualizado |
 | `dentro_do_limite(posicao)` | Confere se a posição está dentro da caixa | `True` ou `False` |
 | `valida_parametros(foguete, planeta, alvo)` | Recusa parâmetros impossíveis | Mensagem de erro ou `None` |
 | `verifica_eventos(foguete, planeta, alvo)` | Identifica o que está acontecendo | Nome do evento |
-| `passo_simulacao(foguete, planeta, alvo, comando=None)` | Passo completo: movimento + eventos | Estado do foguete |
+| `passo_simulacao(foguete, planeta, alvo, acelerador=0, giro=0)` | Passo completo: movimento + eventos | Estado do foguete |
 
 ### `cnc.py` — comunicação com a CNC
 
@@ -156,7 +153,7 @@ Projeto/
 | `posicao_para_cnc(posicao)` | Converte a posição da física (origem no centro) para a mesa (origem no canto) | Vetor em mm, ou `None` se estiver fora da caixa |
 | `cria_mensagem(posicao_cnc)` | Monta o texto no formato combinado | `"x;y\n"` |
 | `inicia_conexao()` | Abre a Serial e espera o Arduino reiniciar (5 s) e a CNC fazer o homing sozinha (`ESPERA_HOMING`) | A conexão, ou `None` em modo de teste |
-| `envia_posicao(conexao, mensagem, espera=INTERVALO_ENVIO)` | Envia a mensagem e espera `espera` segundos (a interface usa `espera=0`) | `True` |
+| `envia_posicao(conexao, mensagem, espera=INTERVALO_ENVIO)` | Envia a mensagem e espera `espera` segundos (no jogo ao vivo, usar `espera=0`) | `True` |
 | `finaliza_conexao(conexao)` | Fecha a Serial | — |
 
 ### `execucao_da_cnc.py` — trajetória sem motor na mesa
@@ -175,54 +172,77 @@ O bloco de teste roda cinco cenários seguidos, com uma pausa entre eles para ma
 
 ---
 
-## 🎮 Interface gráfica (`interface.py`)
+## 🎮 Como a interface usa a física
 
-A interface foi feita pelo colega do grupo (Tkinter) e integrada à física e à CNC mantendo a organização original dele.
+A interface é do colega do grupo. Ele mesmo chama a `passo_simulacao` com os botões que estão apertados e usa o `estado` que ela devolve para desenhar o jogo. Os botões entram como **dois números inteiros**, sem nenhum dicionário.
 
-### Antes de começar: barras de parâmetros
-Só podem ser mudadas antes do jogo; durante a partida ficam travadas.
+### Entrada: `passo_simulacao(foguete, planeta, alvo, acelerador, giro)`
 
-| Barra | Faixa |
-|---|---|
-| Gravidade do planeta | 0,5 a 25 m/s² |
-| Raio do planeta | 10 a 60 mm |
-| Posição do planeta (x, y) | ±150, ±300 mm |
-| Posição do alvo (x, y) | ±180, ±380 mm |
-| Posição inicial do foguete (x, y) | ±180, ±380 mm |
+| Parâmetro | Tipo | Valores |
+|---|---|---|
+| `foguete` | dict | criado com `cria_foguete(posicao, velocidade)` |
+| `planeta` | dict | criado com `cria_planeta(posicao, raio, gravidade)` |
+| `alvo` | dict | criado com `cria_alvo(posicao)` |
+| `acelerador` | int | `1` = CIMA apertado (motor ligado) · `0` = motor desligado |
+| `giro` | int | `-1` = ESQUERDA apertado · `1` = DIREITA apertado · `0` = nenhum dos dois |
 
-O foguete começa **parado**: só a gravidade e o motor mexem nele. Se os parâmetros forem impossíveis, a mensagem da `valida_parametros` aparece em vermelho e o jogo não começa.
+Cada chamada avança `DELTA_T` = 0,01 s. Para o jogo andar em tempo real, são 100 chamadas por segundo (por exemplo, 10 chamadas a cada 100 ms).
 
-### Durante o jogo: botões em tempo real
+### Saída: o `estado` (dict)
 
-| Botão | Comando para a física |
-|---|---|
-| CIMA | `"acelerador": 1` (liga o motor e gasta combustível) |
-| ESQUERDA | `"girar": 1` (gira o bico no sentido anti-horário) |
-| DIREITA | `"girar": -1` (gira o bico no sentido horário) |
+| Chave | Tipo | Significado |
+|---|---|---|
+| `"posicao"` | np.array `[x, y]` de float | mm, origem no centro da mesa |
+| `"velocidade"` | np.array `[vx, vy]` de float | mm/s |
+| `"angulo"` | float | rad, para onde o bico aponta (0 = direita, π/2 = cima) |
+| `"combustivel"` | float | % de 0 a 100 |
+| `"evento"` | str | `"voando"`, `"colisao"`, `"fora_da_caixa"`, `"alvo_atingido"` ou `"sem_combustivel"` |
 
-### Como uma partida funciona
-1. **COMEÇAR** lê as barras, cria o planeta, o foguete e o alvo, confere os parâmetros e trava as barras.
-2. Em segundo plano (para a janela não travar), a `prepara_cnc` abre a conexão, espera o homing automático e leva a CNC até a partida. O jogo só começa quando ela chega.
-3. A cada **100 ms**, a `checagem` vê quais botões estão apertados, monta o `comando` e chama a `roda_fisica`, que calcula `PASSOS_POR_CICLO` passos da física. A cada `PASSOS_POR_ENVIO` passos, a posição vai para a CNC.
-4. O jogo termina com `alvo_atingido` (VOCÊ GANHOU), `colisao`, `fora_da_caixa`, `sem_combustivel` ou depois de `TEMPO_MAXIMO_JOGO`. As barras são liberadas para jogar de novo.
+Quem decide quando o jogo acaba é a interface, olhando o `"evento"`.
+
+### Exemplo
+
+```python
+from fisica.corpos import cria_planeta, cria_foguete, cria_alvo
+from fisica.simulacao import valida_parametros, passo_simulacao
+from fisica.cnc import inicia_conexao, posicao_para_cnc, cria_mensagem, envia_posicao
+from fisica.config import PASSOS_POR_ENVIO
+
+planeta = cria_planeta([0, 0], 30, 438.67)
+foguete = cria_foguete([150, -350], [0, 0])
+alvo = cria_alvo([-150, 300])
+erro = valida_parametros(foguete, planeta, alvo)   # None = tudo certo, ou uma str com o erro
+
+conexao = inicia_conexao()
+passo = 0
+
+# a cada passo do jogo:
+acelerador = 1     # CIMA apertado
+giro = 0           # nem ESQUERDA nem DIREITA
+estado = passo_simulacao(foguete, planeta, alvo, acelerador, giro)
+passo = passo + 1
+
+# a cada PASSOS_POR_ENVIO passos, a posição vai para a CNC
+if passo % PASSOS_POR_ENVIO == 0:
+    posicao_cnc = posicao_para_cnc(estado["posicao"])
+    if posicao_cnc is not None:
+        envia_posicao(conexao, cria_mensagem(posicao_cnc), espera=0)
+```
 
 ### Como o combustível funciona
-A interface não mede tempo nem calcula combustível: ela só informa, a cada ciclo, se CIMA está apertado. A física desconta em cada passo:
+A interface não mede tempo nem calcula combustível: ela só passa `acelerador = 1` enquanto CIMA estiver apertado. A física desconta em cada passo:
 
 ```
 combustível = máx(0, combustível − CONSUMO_MAX · acelerador · DELTA_T)
 ```
 
-Como cada ciclo de 100 ms roda 10 passos, segurar CIMA por 1 s gasta 5 L (25% do tanque de 20 L). Girar não gasta combustível. A interface mostra o `estado["combustivel"]` devolvido pela física.
-
-### Ligação com a animação do matplotlib
-O global **`estado_atual`** guarda o último estado da física (`posicao`, `velocidade`, `angulo`, `combustivel` e `evento`) e é atualizado a cada passo. A animação ao vivo só precisa ler esse global (e os globais `planeta` e `alvo`) para desenhar o foguete. A interface **não** importa o `teste_jogada.py`, porque ele usa o backend `Agg` do matplotlib, que não abre janelas.
+Segurar CIMA por 1 s (100 passos) gasta 5 L, que é 25% do tanque de 20 L. Girar não gasta combustível.
 
 ---
 
 ## 🕹️ Teste de jogo (`teste_jogada.py`)
 
-Simula uma pessoa jogando, sem a interface. Cada missão tem um **roteiro de botões** (`(inicio, fim, botao)`), e a função `comando_do_jogador` transforma os botões apertados em cada instante no `comando` da física. A cada passo a física é calculada, a cada `PASSOS_POR_ENVIO` passos a posição vai para a CNC, e o GIF de cada missão é gerado em paralelo (em outro processo) na pasta `gif matplot/`.
+Simula uma pessoa jogando, sem a interface. Cada missão tem um **roteiro de botões** (`(inicio, fim, botao)`), e a função `botoes_do_jogador` transforma os botões apertados em cada instante no `acelerador` e no `giro` da física. A cada passo a física é calculada, a cada `PASSOS_POR_ENVIO` passos a posição vai para a CNC, e o GIF de cada missão é gerado em paralelo (em outro processo) na pasta `gif matplot/`.
 
 As missões usam a mesa inteira e **gravidade real em proporção** (Terra 9,81, Lua 1,62 e Júpiter 24,79 m/s²). Entre uma missão e outra, a CNC vai direto do fim da anterior até a partida da próxima, com a espera calculada pela distância (`VELOCIDADE_CNC`).
 
@@ -258,7 +278,7 @@ x_cnc = x + LARGURA_CAIXA / 2        y_cnc = y + ALTURA_CAIXA / 2
 | Mensagem | `x;y\n` — posição na mesa (mm), com 2 casas decimais. Ex.: `300.00;400.00` |
 | Baud rate | 9600, igual nos dois lados |
 | Homing | Feito pelo **código do Arduino**, sozinho, quando a conexão é aberta (o Arduino reinicia). O Python só espera `5 s + ESPERA_HOMING` |
-| Ritmo | Um ponto a cada `PASSOS_POR_ENVIO` passos. Na `execucao_da_cnc` e no `teste_jogada`, com `INTERVALO_ENVIO` entre os envios; na interface, no ritmo do relógio de 100 ms |
+| Ritmo | Um ponto a cada `PASSOS_POR_ENVIO` passos. Na `execucao_da_cnc` e no `teste_jogada`, com `INTERVALO_ENVIO` entre os envios; no jogo ao vivo, com `espera=0`, no ritmo do jogo |
 | Confirmação | Não há. O Arduino guarda os pontos na fila (cerca de 4) e executa um de cada vez |
 | Segurança | Posições fora da mesa não são enviadas |
 
@@ -278,7 +298,7 @@ v = v + a · dt          (primeiro a velocidade)
 x = x + v · dt          (depois a posição, com a velocidade nova — Euler semi-implícito)
 ```
 
-A gravidade é calculada em **todos** os passos, com ou sem comando do jogador. Ela enfraquece com o quadrado da distância: longe do planeta o puxão é pequeno e o foguete parece andar reto; perto, a curva fica forte.
+A gravidade é calculada em **todos** os passos, com ou sem botão apertado. Ela enfraquece com o quadrado da distância: longe do planeta o puxão é pequeno e o foguete parece andar reto; perto, a curva fica forte.
 
 ---
 
@@ -302,7 +322,6 @@ A distância oscilou ±0,3% sem tendência: a órbita é estável.
 | `cnc.py` | Conversão de posições (incluindo fora da mesa) e envio de pontos | ✅ Modo de teste e CNC real |
 | `execucao_da_cnc.py` | Cinco cenários (dois alvos, colisão, fuga e parâmetro inválido) | ✅ Modo de teste e CNC real |
 | `teste_jogada.py` | Cinco missões com comandos do jogador e GIFs | ✅ Modo de teste |
-| `interface.py` | Parâmetro inválido, partida com botões, fim de jogo e jogar de novo | ✅ Modo de teste |
 
 ---
 
@@ -322,10 +341,7 @@ python -m fisica.cnc                  # testes da conversão e do envio
 python -m validacao                   # validação da órbita circular
 python -m execucao_da_cnc             # cinco cenários enviados para a CNC
 python -m teste_jogada                # teste de jogo com missões e GIFs
-python -m interface                   # interface gráfica (só no notebook)
 ```
-
-A **interface não abre no Codespaces**, porque ele não tem tela (`no display name`). Ela deve ser rodada no notebook.
 
 **Para usar a CNC real:** rodar no computador com o Arduino conectado (o Codespaces não acessa portas USB), definir a `PORTA_SERIAL` e mudar `MODO_TESTE` para `False`. O Arduino deve usar `Serial.begin(9600)`, aceitar `x;y` em mm e fazer o homing sozinho ao ligar. Antes de fazer o commit, voltar o `MODO_TESTE` para `True`.
 
@@ -336,11 +352,10 @@ A **interface não abre no Codespaces**, porque ele não tem tela (`no display n
 - Apenas um planeta por partida.
 - Oscilação numérica de ~0,3% na distância da órbita, causada pelo passo de tempo.
 - Sem confirmação do Arduino: o Python não sabe se um ponto se perdeu. Se os pontos chegarem rápido demais, a fila do Arduino transborda e a trajetória sai deformada.
-- No jogo ao vivo, o foguete anda na velocidade real da física e pode passar de 200 mm/s perto de planetas fortes. Se a CNC não acompanhar, usar `PASSOS_POR_CICLO = 5` (metade da velocidade).
+- No jogo ao vivo, o foguete anda na velocidade real da física e pode passar de 200 mm/s perto de planetas fortes. Se a CNC não acompanhar, o jogo pode chamar a `passo_simulacao` menos vezes por segundo (câmera lenta).
 - O tanque de 20 L dura só 4 s de motor, e o jogo termina quando ele acaba.
 - `VELOCIDADE_CNC` e `ESPERA_HOMING` ainda são estimativas; precisam ser medidas na CNC real.
-- O teste do combustível no `simulacao.py` ainda espera 99,95; com o tanque de 20 L, o valor certo é 19,95.
-- A animação ao vivo no matplotlib está com o colega da interface.
+- A interface e os gráficos do jogo estão com o colega da interface.
 - A massa do foguete é provisória até a peça impressa ser pesada.
 
 ---

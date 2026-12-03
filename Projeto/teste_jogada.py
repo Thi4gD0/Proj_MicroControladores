@@ -96,22 +96,23 @@ MISSOES = [
 
 
 # funcao que faz o papel da interface: olha quais botoes o jogador
-# esta segurando no tempo t e monta o comando para a fisica
-# CIMA liga o motor, ESQUERDA gira no sentido anti-horario e DIREITA no horario
+# esta segurando no tempo t e devolve o acelerador e o giro para a fisica
+# CIMA liga o motor, ESQUERDA gira para a esquerda (-1) e DIREITA para a direita (1)
 
-def comando_do_jogador(roteiro, t):
-    comando = {"acelerador": 0, "girar": 0}
+def botoes_do_jogador(roteiro, t):
+    acelerador = 0
+    giro = 0
     botoes = []
     for inicio, fim, botao in roteiro:
         if inicio <= t < fim:
             botoes.append(botao)
             if botao == "CIMA":
-                comando["acelerador"] = 1
+                acelerador = 1
             elif botao == "ESQUERDA":
-                comando["girar"] = 1
+                giro = -1
             elif botao == "DIREITA":
-                comando["girar"] = -1
-    return comando, botoes
+                giro = 1
+    return acelerador, giro, botoes
 
 
 # funcao que cria o planeta, o foguete e o alvo de uma missao
@@ -144,8 +145,8 @@ def simula_missao(missao):
     planeta, foguete, alvo = cria_missao(missao)
     historico = []
     for i in range(6000):
-        comando, botoes = comando_do_jogador(missao["roteiro"], i * DELTA_T)
-        estado = passo_simulacao(foguete, planeta, alvo, comando)
+        acelerador, giro, botoes = botoes_do_jogador(missao["roteiro"], i * DELTA_T)
+        estado = passo_simulacao(foguete, planeta, alvo, acelerador, giro)
         historico.append(cria_registro(i, estado, botoes))
         if estado["evento"] in ("colisao", "fora_da_caixa", "alvo_atingido"):
             break
@@ -160,7 +161,7 @@ def tempo_deslocamento(origem, destino):
     return distancia / VELOCIDADE_CNC + 0.5
 
 
-# funcao que joga uma missao: a cada passo le o comando do jogador,
+# funcao que joga uma missao: a cada passo le os botoes do jogador,
 # calcula a fisica e, a cada PASSOS_POR_ENVIO passos, envia a posicao para a cnc
 # recebe onde a cnc parou na missao anterior (None se nao souber)
 # devolve o evento final, o historico de cada passo e onde a cnc parou
@@ -181,8 +182,8 @@ def joga_missao(missao, conexao, posicao_anterior):
 
     for i in range(6000):
         t = i * DELTA_T
-        comando, botoes = comando_do_jogador(missao["roteiro"], t)
-        estado = passo_simulacao(foguete, planeta, alvo, comando)
+        acelerador, giro, botoes = botoes_do_jogador(missao["roteiro"], t)
+        estado = passo_simulacao(foguete, planeta, alvo, acelerador, giro)
 
         historico.append(cria_registro(i, estado, botoes))
 
