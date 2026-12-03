@@ -4,8 +4,7 @@ from fisica.corpos import (planeta, cria_alvo, cria_foguete)
 from fisica.config import (POSICAO_INICIAL, PASSOS_POR_ENVIO, ESPERA_INICIAL)
 from fisica.simulacao import (valida_parametros, passo_simulacao)
 from fisica.cnc import (inicia_conexao, posicao_para_cnc, 
-                        cria_mensagem, envia_posicao, finaliza_conexao,
-                        inicia_homing)
+                        cria_mensagem, envia_posicao, finaliza_conexao)
 
 
 # funcao que executa a simulacao e envia a trajetoria do foguete para a CNC
@@ -18,7 +17,6 @@ def executa_na_cnc(foguete, planeta, alvo):
         return erro
     
     conexao = inicia_conexao()
-    inicia_homing(conexao)
     sleep(5)
     primeiro_ponto = True
 

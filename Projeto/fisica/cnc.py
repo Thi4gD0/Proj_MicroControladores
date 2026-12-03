@@ -37,6 +37,7 @@ def inicia_conexao():
     else:
         meu_serial = Serial(PORTA_SERIAL, baudrate=BAUD_RATE)
         sleep(5)
+        sleep(ESPERA_HOMING)
         return meu_serial
 
 
@@ -45,27 +46,15 @@ def inicia_conexao():
 # correto e que recebe a inicializacao da serial e envia para
 # o arduino como serial
 
-def envia_posicao(conexao, mensagem):
+def envia_posicao(conexao, mensagem, espera=INTERVALO_ENVIO):
     if MODO_TESTE:
         print(mensagem)
         return True
 
     conexao.write(mensagem.encode("UTF-8"))
-    sleep(INTERVALO_ENVIO)
-    return True
-
-
-# funcao que realiza o homing da cnc levando para
-# o ponto definido como (0.0 ; 0.0)
-
-def inicia_homing(conexao, espera=ESPERA_HOMING):
-    if MODO_TESTE:
-        print("H")
-        return True
-
-    conexao.write("H\n".encode("UTF-8"))
     sleep(espera)
     return True
+
 
 # funcao que encerra a inicializacao da serial
 
@@ -83,8 +72,6 @@ if __name__ == "__main__":
     print(repr(cria_mensagem(np.array([300.0 , 400.0]))))
 
     conexao = inicia_conexao()
-    sleep(5)
-    inicia_homing(conexao)
 
     pontos = [[0.0 , 0.0], [200.0 , 50.0], [100.0 , 300.0], [150.0 , 100.0],[100.0 , 50.0], [100.0 , 150.0]]
     for ponto in pontos:

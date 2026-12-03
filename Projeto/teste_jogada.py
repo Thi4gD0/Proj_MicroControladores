@@ -11,8 +11,8 @@ from fisica.corpos import cria_planeta, cria_foguete, cria_alvo
 from fisica.simulacao import valida_parametros, passo_simulacao
 from fisica.config import (GRAVIDADE_PLANETA, LARGURA_CAIXA, ALTURA_CAIXA,
                            DELTA_T, PASSOS_POR_ENVIO, PASSOS_POR_QUADROS,
-                           VELOCIDADE_CNC, ESPERA_HOMING, MODO_TESTE)
-from fisica.cnc import (inicia_conexao, inicia_homing, posicao_para_cnc,
+                           VELOCIDADE_CNC, MODO_TESTE)
+from fisica.cnc import (inicia_conexao, posicao_para_cnc,
                         cria_mensagem, envia_posicao, finaliza_conexao)
 
 
@@ -173,9 +173,7 @@ def joga_missao(missao, conexao, posicao_anterior):
         return erro, [], posicao_anterior
 
     if posicao_anterior is None:
-        inicia_homing(conexao, ESPERA_HOMING)
-    else:
-        inicia_homing(conexao, tempo_deslocamento(posicao_anterior, [0.0 , 0.0]))
+        posicao_anterior = [0.0 , 0.0]
 
     historico = []
     ultima_cnc = np.array([0.0 , 0.0])
@@ -194,7 +192,7 @@ def joga_missao(missao, conexao, posicao_anterior):
                 break
             envia_posicao(conexao , cria_mensagem(coordenadas_cnc))
             if primeiro_ponto and not MODO_TESTE:
-                sleep(tempo_deslocamento([0.0 , 0.0], coordenadas_cnc))
+                sleep(tempo_deslocamento(posicao_anterior, coordenadas_cnc))
             primeiro_ponto = False
             ultima_cnc = coordenadas_cnc
 
