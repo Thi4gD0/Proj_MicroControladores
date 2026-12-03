@@ -1,7 +1,7 @@
 import numpy as np
 from time import sleep
 from fisica.corpos import (planeta, cria_alvo, cria_foguete)
-from fisica.config import (PASSOS_POR_ENVIO, ESPERA_INICIAL)
+from fisica.config import (POSICAO_INICIAL, PASSOS_POR_ENVIO, ESPERA_INICIAL)
 from fisica.simulacao import (valida_parametros, passo_simulacao)
 from fisica.cnc import (inicia_conexao, posicao_para_cnc, 
                         cria_mensagem, envia_posicao, finaliza_conexao,
@@ -35,8 +35,8 @@ def executa_na_cnc(foguete, planeta, alvo):
                 break
 
             if primeiro_ponto:
-                sleep(ESPERA_INICIAL)
-                primeiro_ponto = False
+              sleep(ESPERA_INICIAL)
+              primeiro_ponto = False
 
         if estado["evento"] in ("colisao", "fora_da_caixa", "alvo_atingido"):
             break

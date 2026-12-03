@@ -35,7 +35,7 @@ CONSUMO_MAX = 5.0
 FORCA_MAX = 0.3
 
 # medida em Litros
-COMBUSTIVEL_MAX = 100.0
+COMBUSTIVEL_MAX = 20.0
 
 # medida em rad por segundo
 VELOCIDADE_GIRO = np.pi / 2
@@ -63,14 +63,14 @@ PORTA_SERIAL = "COM5"
 BAUD_RATE = 9600
 
 # Liga ou desliga os teste
-MODO_TESTE = False
+MODO_TESTE = True
 
 # define a cada quantos passos do calculo da fisica 
 # um passo vai para cnc
-PASSOS_POR_ENVIO = 10
+PASSOS_POR_ENVIO = 50
 
 # tempo de espera em seg entre um ponto e outro
-INTERVALO_ENVIO = 0.12
+INTERVALO_ENVIO = 0.6
 
 # tempo de espera em seg depois do primeiro ponto
 ESPERA_INICIAL = 5.0
@@ -79,6 +79,9 @@ ESPERA_INICIAL = 5.0
 # --cnc-- #
 # tempo de espera em seg para a cnc terminar o homing
 ESPERA_HOMING = 10.0
+
+# velocidade media da cnc em mm por segundo
+VELOCIDADE_CNC = 50.0
 
 # calcula velocidade do fogute na orbita v = √(μ / r) 
 

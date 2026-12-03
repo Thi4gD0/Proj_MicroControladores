@@ -58,15 +58,14 @@ def envia_posicao(conexao, mensagem):
 # funcao que realiza o homing da cnc levando para
 # o ponto definido como (0.0 ; 0.0)
 
-def inicia_homing(conexao):
+def inicia_homing(conexao, espera=ESPERA_HOMING):
     if MODO_TESTE:
         print("H")
         return True
 
     conexao.write("H\n".encode("UTF-8"))
-    sleep(ESPERA_HOMING)
+    sleep(espera)
     return True
-
 
 # funcao que encerra a inicializacao da serial
 
@@ -84,6 +83,7 @@ if __name__ == "__main__":
     print(repr(cria_mensagem(np.array([300.0 , 400.0]))))
 
     conexao = inicia_conexao()
+    sleep(5)
     inicia_homing(conexao)
 
     pontos = [[0.0 , 0.0], [200.0 , 50.0], [100.0 , 300.0], [150.0 , 100.0],[100.0 , 50.0], [100.0 , 150.0]]
