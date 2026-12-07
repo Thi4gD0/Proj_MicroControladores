@@ -2,8 +2,7 @@ import numpy as np
 from serial import Serial
 from time import sleep
 from fisica.simulacao import dentro_do_limite
-from fisica.config import (LARGURA_CAIXA, ALTURA_CAIXA, PORTA_SERIAL,
-                           BAUD_RATE, MODO_TESTE, INTERVALO_ENVIO,
+from fisica.config import (PORTA_SERIAL, MODO_TESTE, INTERVALO_ENVIO,
                            ESPERA_HOMING)
 
 
@@ -14,8 +13,9 @@ def posicao_para_cnc(posicao):
     if not dentro_do_limite(posicao):
         return None
 
-    x_cnc = LARGURA_CAIXA/2 + posicao[0]
-    y_cnc = ALTURA_CAIXA/2 + posicao[1]
+    # soma a metade da mesa (400 x 800 mm) para o canto virar 0,0
+    x_cnc = 200.0 + posicao[0]
+    y_cnc = 400.0 + posicao[1]
     return np.array([x_cnc , y_cnc])
 
 
@@ -35,7 +35,7 @@ def inicia_conexao():
     if MODO_TESTE == True:
         return None
     else:
-        meu_serial = Serial(PORTA_SERIAL, baudrate=BAUD_RATE)
+        meu_serial = Serial(PORTA_SERIAL, baudrate=9600)
         sleep(5)
         sleep(ESPERA_HOMING)
         return meu_serial

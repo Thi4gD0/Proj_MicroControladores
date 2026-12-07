@@ -77,7 +77,7 @@ O planeta padrão (Terra) foi escolhido para que uma órbita de raio 100 mm leve
 μ ≈ 394.800 mm³/s²      g ≈ 438,67 mm/s²      v orbital ≈ 62,83 mm/s      v escape ≈ 88,8 mm/s
 ```
 
-A gravidade do `cria_planeta` está na escala do projeto (mm/s²). Para usar um valor em **m/s²** (Terra 9,8, Marte 3,7, Lua 1,6, Júpiter 24,8), basta converter: `g = GRAVIDADE_PLANETA × valor / 9,81`.
+A gravidade do `cria_planeta` está na escala do projeto (mm/s²). Para usar um valor em **m/s²** (Terra 9,8, Marte 3,7, Lua 1,6, Júpiter 24,8), basta converter: `g = 438,67 × valor / 9,81`.
 
 ---
 
@@ -91,38 +91,40 @@ Projeto/
 ├── gif matplot/          # GIFs gerados pelo teste_jogada.py
 └── fisica/
     ├── __init__.py
-    ├── config.py         # constantes do modelo + velocidade_orbital()
+    ├── config.py         # valores da calibração da CNC e dos testes
     ├── corpos.py         # criação do planeta, do foguete e do alvo
     ├── simulacao.py      # gravidade, motor, validação, eventos e passo da simulação
     └── cnc.py            # conversão de coordenadas e comunicação Serial com a CNC
 ```
 
-### `config.py` — constantes
+### `config.py` — valores da calibração
+
+Os valores fixos da física ficam direto nas funções (veja a tabela seguinte). No `config.py` ficam só os valores que mudam na calibração da CNC e dos testes.
 
 | Grupo | Constante | Valor | Unidade |
 |---|---|---|---|
-| Planeta | `POSICAO_PLANETA` | (0.0, 0.0) | mm |
-| | `RAIO_PLANETA` | 30 | mm |
-| | `GRAVIDADE_PLANETA` | 438.67 | mm/s² |
-| Simulação | `DELTA_T` | 0.01 | s |
-| Caixa (área útil da CNC) | `LARGURA_CAIXA` (eixo x) | 400.0 | mm |
-| | `ALTURA_CAIXA` (eixo y) | 800.0 | mm |
-| Nave | `MASSA_FOGUETE` | 0.03 | kg |
-| | `FORCA_MAX` | 0.3 | mN |
-| | `COMBUSTIVEL_MAX` | 20.0 | L |
-| | `CONSUMO_MAX` | 5.0 | L/s (o tanque dura 4 s de motor) |
-| | `VELOCIDADE_GIRO` | π/2 | rad/s (90° por segundo) |
-| Lançamento | `POSICAO_INICIAL` / `ANGULO_INICIAL` | (100.0, 0.0) / 0.0 | mm / rad |
-| Alvo | `TOLERANCIA_ALVO` | 20.0 | mm |
 | Animação | `PASSOS_POR_QUADROS` | 10 | passos (0,1 s por quadro) |
 | Comunicação | `PORTA_SERIAL` | `"COM5"` (notebook do laboratório) | — |
-| | `BAUD_RATE` | 9600 | bits/s |
 | | `MODO_TESTE` | `True` no repositório, `False` na CNC | — |
 | | `PASSOS_POR_ENVIO` | 50 | passos (um ponto a cada 0,5 s de simulação) |
 | | `INTERVALO_ENVIO` | 0.6 | s entre um ponto e outro (`execucao_da_cnc` e `teste_jogada`) |
 | | `ESPERA_INICIAL` | 5.0 | s para a CNC chegar ao primeiro ponto (`execucao_da_cnc`) |
 | CNC | `ESPERA_HOMING` | 10.0 | s que a CNC leva para fazer o homing sozinha ao conectar |
 | | `VELOCIDADE_CNC` | 50.0 | mm/s (usada para calcular as esperas pela distância) |
+
+### Valores fixos direto nas funções
+
+| Valor | Onde fica | O que é |
+|---|---|---|
+| 0,01 s | `movimenta_foguete` | Duração de cada passo da física |
+| 400 × 800 mm | `dentro_do_limite` e `posicao_para_cnc` | Tamanho da mesa (de −200 a 200 no x e de −400 a 400 no y) |
+| 10 mm/s² | `aplica_motor` | Aceleração do motor ligado (força 0,3 mN / massa 0,03 kg) |
+| 0,25 % por passo | `aplica_motor` | Gasto de combustível com o motor ligado (25 % por segundo, o tanque dura 4 s) |
+| 90° por segundo | `aplica_motor` | Velocidade do giro (π/2 × 0,01 a cada passo) |
+| 0 rad e 100 % | `cria_foguete` | O foguete começa apontando para a direita e com o tanque cheio |
+| 20 mm | `cria_alvo` | Tolerância do alvo |
+| 9600 | `inicia_conexao` | Velocidade da Serial (bits/s) |
+| raio 30 mm, g 438,67 mm/s², foguete em (100, 0) | `corpos.py` | Planeta e foguete de exemplo |
 
 `MODO_TESTE = True` imprime as mensagens no terminal em vez de enviá-las pela Serial, permitindo testar todo o fluxo sem o Arduino.
 
@@ -131,7 +133,7 @@ Projeto/
 | Função | Recebe | Devolve |
 |---|---|---|
 | `cria_planeta(posicao, raio, gravidade)` | Valores escolhidos pelo usuário | Planeta com `"posicao"`, `"raio"` e `"mi"` |
-| `cria_foguete(posicao, velocidade)` | Condição de lançamento | Foguete com posição, velocidade, ângulo, combustível, massa, força e consumo |
+| `cria_foguete(posicao, velocidade)` | Condição de lançamento | Foguete com posição, velocidade, ângulo e combustível (em %, começa em 100) |
 | `cria_alvo(posicao)` | Ponto de chegada | Alvo com `"posicao"` e `"tolerancia"` |
 
 ### `simulacao.py` — regras da simulação
@@ -139,8 +141,8 @@ Projeto/
 | Função | O que faz | Retorno |
 |---|---|---|
 | `aceleracao_gravitacional(foguete, planeta)` | Puxão da gravidade na posição atual | Vetor aceleração (mm/s²) |
-| `aplica_motor(foguete, acelerador, giro, dt)` | Atualiza o ângulo, gasta combustível e calcula o empuxo | Vetor aceleração do motor (mm/s²) |
-| `movimenta_foguete(foguete, planeta, dt, acelerador=0, giro=0)` | Avança um passo somando gravidade e motor | O foguete atualizado |
+| `aplica_motor(foguete, acelerador, giro)` | Atualiza o ângulo, gasta combustível e calcula o empuxo | Vetor aceleração do motor (mm/s²) |
+| `movimenta_foguete(foguete, planeta, acelerador=0, giro=0)` | Avança um passo de 0,01 s somando gravidade e motor | O foguete atualizado |
 | `dentro_do_limite(posicao)` | Confere se a posição está dentro da caixa | `True` ou `False` |
 | `valida_parametros(foguete, planeta, alvo)` | Recusa parâmetros impossíveis | Mensagem de erro ou `None` |
 | `verifica_eventos(foguete, planeta, alvo)` | Identifica o que está acontecendo | Nome do evento |
@@ -186,7 +188,7 @@ A interface é do colega do grupo. Ele mesmo chama a `passo_simulacao` com os bo
 | `acelerador` | int | `1` = CIMA apertado (motor ligado) · `0` = motor desligado |
 | `giro` | int | `-1` = ESQUERDA apertado · `1` = DIREITA apertado · `0` = nenhum dos dois |
 
-Cada chamada avança `DELTA_T` = 0,01 s. Para o jogo andar em tempo real, são 100 chamadas por segundo (por exemplo, 10 chamadas a cada 100 ms).
+Cada chamada avança 0,01 s. Para o jogo andar em tempo real, são 100 chamadas por segundo (por exemplo, 10 chamadas a cada 100 ms).
 
 ### Saída: o `estado` (dict)
 
@@ -233,10 +235,12 @@ if passo % PASSOS_POR_ENVIO == 0:
 A interface não mede tempo nem calcula combustível: ela só passa `acelerador = 1` enquanto CIMA estiver apertado. A física desconta em cada passo:
 
 ```
-combustível = máx(0, combustível − CONSUMO_MAX · acelerador · DELTA_T)
+combustível (%) = máx(0, combustível − 0,25 · acelerador)
 ```
 
-Segurar CIMA por 1 s (100 passos) gasta 5 L, que é 25% do tanque de 20 L. Girar não gasta combustível.
+O foguete já guarda o combustível em %, de 100 a 0. Segurar CIMA por 1 s (100 passos) gasta 25%. Girar não gasta combustível. O valor é arredondado em 2 casas a cada passo, para não acumular erro de conta (90 fica 90.0, e não 89.99999999).
+
+A física também protege os botões: qualquer `acelerador` maior que 0 vira 1 (senão 0), e o `giro` vira -1, 0 ou 1.
 
 ---
 
@@ -261,7 +265,7 @@ As missões usam a mesa inteira e **gravidade real em proporção** (Terra 9,81,
 **Conversão de coordenadas** (origem da CNC no canto da mesa):
 
 ```
-x_cnc = x + LARGURA_CAIXA / 2        y_cnc = y + ALTURA_CAIXA / 2
+x_cnc = x + 200        y_cnc = y + 400
 ```
 
 | Posição na física | Posição na mesa |
@@ -290,12 +294,12 @@ A sintaxe da Serial segue o padrão da disciplina (`from serial import Serial` e
 
 ```
 a_gravidade = −μ · r / |r|³              r = posição do foguete − posição do planeta
-a_motor     = (forca_max · acelerador / massa) · (cos θ, sen θ)
-combustível = máx(0, combustível − consumo_max · acelerador · dt)
+a_motor     = 10 · acelerador · (cos θ, sen θ)
+combustível = máx(0, combustível − 0,25 · acelerador)   (em %)
 
 a = a_gravidade + a_motor
-v = v + a · dt          (primeiro a velocidade)
-x = x + v · dt          (depois a posição, com a velocidade nova — Euler semi-implícito)
+v = v + a · 0,01        (primeiro a velocidade)
+x = x + v · 0,01        (depois a posição, com a velocidade nova — Euler semi-implícito)
 ```
 
 A gravidade é calculada em **todos** os passos, com ou sem botão apertado. Ela enfraquece com o quadrado da distância: longe do planeta o puxão é pequeno e o foguete parece andar reto; perto, a curva fica forte.

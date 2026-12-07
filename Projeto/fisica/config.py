@@ -1,57 +1,10 @@
-import numpy as np
-
-# --PLANETA-- #
-# medida em mm
-RAIO_PLANETA = 30
-
-# medida em mm
-POSICAO_PLANETA = [0.0 , 0.0]
-
-# medida em mm por segundo ao quadrado
-GRAVIDADE_PLANETA = 438.67
-
-
-# --simulacao-- #
-# medida em seg
-DELTA_T = 0.01
-
-
-# --caixa-- #
-# medida em mm
-LARGURA_CAIXA = 400.0
-
-# medida em mm
-ALTURA_CAIXA = 800.0
-
-
-# --Nave-- #
-# medida em kg
-MASSA_FOGUETE = 0.03
-
-# medida em Litros por segundo
-CONSUMO_MAX = 5.0
-
-# medida em miliNewtowns
-FORCA_MAX = 0.3
-
-# medida em Litros
-COMBUSTIVEL_MAX = 20.0
-
-# medida em rad por segundo
-VELOCIDADE_GIRO = np.pi / 2
-
-# medida em rad
-ANGULO_INICIAL = 0.0
-
-# medida em mm
-POSICAO_INICIAL = [100.0 , 0.0]
-
-# medida em mm
-TOLERANCIA_ALVO = 20.0
+# valores fixos da fisica (mesa 400 x 800 mm, passo de 0,01 s, motor, giro,
+# combustivel e corpos de exemplo) ficam direto nas funcoes do corpos.py e do simulacao.py
+# aqui ficam so os valores que mudam na calibracao da cnc e dos testes
 
 
 # --Animacao-- #
-# medida em segundos por quadros
+# passos da fisica por quadro do gif (10 passos = 0,1 s)
 PASSOS_POR_QUADROS = 10
 
 
@@ -59,13 +12,10 @@ PASSOS_POR_QUADROS = 10
 # endereco da porta do arduino
 PORTA_SERIAL = "COM5"
 
-# velocidade da conversa em bits por segundo
-BAUD_RATE = 9600
-
 # Liga ou desliga os teste
 MODO_TESTE = True
 
-# define a cada quantos passos do calculo da fisica 
+# define a cada quantos passos do calculo da fisica
 # um passo vai para cnc
 PASSOS_POR_ENVIO = 50
 
@@ -83,8 +33,3 @@ ESPERA_HOMING = 10.0
 
 # velocidade media da cnc em mm por segundo
 VELOCIDADE_CNC = 50.0
-
-# calcula velocidade do fogute na orbita v = √(μ / r) 
-
-def velocidade_orbital(mi, r):
-    return np.sqrt (mi / r)

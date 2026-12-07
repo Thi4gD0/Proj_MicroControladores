@@ -9,15 +9,14 @@ from multiprocessing import Process
 
 from fisica.corpos import cria_planeta, cria_foguete, cria_alvo
 from fisica.simulacao import valida_parametros, passo_simulacao
-from fisica.config import (GRAVIDADE_PLANETA, LARGURA_CAIXA, ALTURA_CAIXA,
-                           DELTA_T, PASSOS_POR_ENVIO, PASSOS_POR_QUADROS,
+from fisica.config import (PASSOS_POR_ENVIO, PASSOS_POR_QUADROS,
                            VELOCIDADE_CNC, MODO_TESTE)
 from fisica.cnc import (inicia_conexao, posicao_para_cnc,
                         cria_mensagem, envia_posicao, finaliza_conexao)
 
 
 # --MISSOES QUE USAM A MESA INTEIRA (400 x 800 mm)-- #
-# a gravidade de cada planeta e proporcional a real (Terra = GRAVIDADE_PLANETA)
+# a gravidade de cada planeta e proporcional a real (Terra = 438,67 mm/s2 na escala do projeto)
 #   Terra g = 9,81 m/s2    Lua g = 1,62 m/s2    Jupiter g = 24,79 m/s2
 #
 # as trajetorias saem de um canto da mesa e vao ate o canto oposto,
@@ -33,7 +32,7 @@ MISSOES = [
         "cor": "tab:orange",
         "posicao_planeta": [0.0 , 0.0],
         "raio": 20.0,
-        "gravidade": GRAVIDADE_PLANETA * 24.79 / 9.81,
+        "gravidade": 438.67 * 24.79 / 9.81,
         "inicio": [170.0 , -380.0],
         "velocidade": [10.0 , 60.0],
         "alvo": [-165.0 , 372.0],
@@ -46,7 +45,7 @@ MISSOES = [
         "cor": "tab:blue",
         "posicao_planeta": [0.0 , 0.0],
         "raio": 30.0,
-        "gravidade": GRAVIDADE_PLANETA * 9.81 / 9.81,
+        "gravidade": 438.67 * 9.81 / 9.81,
         "inicio": [-170.0 , -380.0],
         "velocidade": [-10.0 , 55.0],
         "alvo": [176.0 , 370.0],
@@ -59,7 +58,7 @@ MISSOES = [
         "cor": "tab:blue",
         "posicao_planeta": [0.0 , 0.0],
         "raio": 30.0,
-        "gravidade": GRAVIDADE_PLANETA * 9.81 / 9.81,
+        "gravidade": 438.67 * 9.81 / 9.81,
         "inicio": [0.0 , -185.0],
         "velocidade": [46.2 , 0.0],
         "alvo": [-185.0 , 0.0],
@@ -72,7 +71,7 @@ MISSOES = [
         "cor": "tab:gray",
         "posicao_planeta": [0.0 , 220.0],
         "raio": 30.0,
-        "gravidade": GRAVIDADE_PLANETA * 1.62 / 9.81,
+        "gravidade": 438.67 * 1.62 / 9.81,
         "inicio": [160.0 , -380.0],
         "velocidade": [-11.9 , 44.6],
         "alvo": [-150.0 , -300.0],
@@ -85,7 +84,7 @@ MISSOES = [
         "cor": "tab:blue",
         "posicao_planeta": [0.0 , 0.0],
         "raio": 30.0,
-        "gravidade": GRAVIDADE_PLANETA * 9.81 / 9.81,
+        "gravidade": 438.67 * 9.81 / 9.81,
         "inicio": [-170.0 , -380.0],
         "velocidade": [-10.0 , 55.0],
         "alvo": [176.0 , 370.0],
@@ -128,7 +127,7 @@ def cria_missao(missao):
 
 def cria_registro(i, estado, botoes):
     return {
-        "tempo": (i + 1) * DELTA_T,
+        "tempo": (i + 1) * 0.01,
         "posicao": estado["posicao"].copy(),
         "velocidade": np.linalg.norm(estado["velocidade"]),
         "angulo": estado["angulo"],
@@ -145,7 +144,7 @@ def simula_missao(missao):
     planeta, foguete, alvo = cria_missao(missao)
     historico = []
     for i in range(6000):
-        acelerador, giro, botoes = botoes_do_jogador(missao["roteiro"], i * DELTA_T)
+        acelerador, giro, botoes = botoes_do_jogador(missao["roteiro"], i * 0.01)
         estado = passo_simulacao(foguete, planeta, alvo, acelerador, giro)
         historico.append(cria_registro(i, estado, botoes))
         if estado["evento"] in ("colisao", "fora_da_caixa", "alvo_atingido"):
@@ -181,7 +180,7 @@ def joga_missao(missao, conexao, posicao_anterior):
     primeiro_ponto = True
 
     for i in range(6000):
-        t = i * DELTA_T
+        t = i * 0.01
         acelerador, giro, botoes = botoes_do_jogador(missao["roteiro"], t)
         estado = passo_simulacao(foguete, planeta, alvo, acelerador, giro)
 
@@ -217,8 +216,8 @@ def gera_gif(missao, historico, pasta):
     fig, ax = plt.subplots(figsize=(4.6, 8.4))
     fig.subplots_adjust(left=0.13, right=0.97, top=0.80, bottom=0.05)
 
-    metade_x = LARGURA_CAIXA / 2
-    metade_y = ALTURA_CAIXA / 2
+    metade_x = 200.0
+    metade_y = 400.0
     ax.set_xlim(-metade_x, metade_x)
     ax.set_ylim(-metade_y, metade_y)
     ax.set_aspect("equal")
