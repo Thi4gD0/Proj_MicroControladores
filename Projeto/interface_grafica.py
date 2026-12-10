@@ -252,7 +252,7 @@ botao5.bind('<ButtonRelease-1>',soltardireita)
 
 # --TELA DO JOGO (Thiago)-- #
 # janela separada que desenha o jogo, aberta ao lado da janela de comandos
-# a mesa tem 400 x 800 mm e aparece na tela como 300 x 600 pixels
+# a mesa tem 800 x 400 mm e aparece na tela como 600 x 300 pixels
 
 ESCALA = 0.75
 

@@ -15,7 +15,10 @@ from fisica.cnc import (inicia_conexao, posicao_para_cnc,
                         cria_mensagem, envia_posicao, finaliza_conexao)
 
 
-# --MISSOES QUE USAM A MESA INTEIRA (400 x 800 mm)-- #
+# --MISSOES QUE USAM A MESA INTEIRA (800 x 400 mm)-- #
+# com a mesa deitada, x e y de cada missao foram trocados (como um espelho)
+# por isso o foguete comeca apontando para cima e ESQUERDA e DIREITA trocaram de lugar
+# assim a cnc faz exatamente o mesmo caminho de antes
 # a gravidade de cada planeta e proporcional a real (Terra = 438,67 mm/s2 na escala do projeto)
 #   Terra g = 9,81 m/s2    Lua g = 1,62 m/s2    Jupiter g = 24,79 m/s2
 #
@@ -27,17 +30,17 @@ from fisica.cnc import (inicia_conexao, posicao_para_cnc,
 
 MISSOES = [
     {
-        "nome": "Jupiter - estilingue ate o canto de cima",
+        "nome": "Jupiter - estilingue ate o canto da direita",
         "arquivo": "jupiter_estilingue",
         "cor": "tab:orange",
         "posicao_planeta": [0.0 , 0.0],
         "raio": 20.0,
         "gravidade": 438.67 * 24.79 / 9.81,
-        "inicio": [170.0 , -380.0],
-        "velocidade": [10.0 , 60.0],
-        "alvo": [-165.0 , 372.0],
+        "inicio": [-380.0 , 170.0],
+        "velocidade": [60.0 , 10.0],
+        "alvo": [372.0 , -165.0],
         "nome_alvo": "estacao espacial",
-        "roteiro": [(4.0, 4.76, "DIREITA"), (6.0, 6.5, "CIMA")],
+        "roteiro": [(4.0, 4.76, "ESQUERDA"), (6.0, 6.5, "CIMA")],
     },
     {
         "nome": "Terra - estilingue para o outro lado",
@@ -46,11 +49,11 @@ MISSOES = [
         "posicao_planeta": [0.0 , 0.0],
         "raio": 30.0,
         "gravidade": 438.67 * 9.81 / 9.81,
-        "inicio": [-170.0 , -380.0],
-        "velocidade": [-10.0 , 55.0],
-        "alvo": [176.0 , 370.0],
+        "inicio": [-380.0 , -170.0],
+        "velocidade": [55.0 , -10.0],
+        "alvo": [370.0 , 176.0],
         "nome_alvo": "estacao espacial",
-        "roteiro": [(4.0, 5.25, "DIREITA"), (6.5, 7.0, "CIMA")],
+        "roteiro": [(4.0, 5.25, "ESQUERDA"), (6.5, 7.0, "CIMA")],
     },
     {
         "nome": "Terra - volta larga ao redor do planeta",
@@ -59,22 +62,22 @@ MISSOES = [
         "posicao_planeta": [0.0 , 0.0],
         "raio": 30.0,
         "gravidade": 438.67 * 9.81 / 9.81,
-        "inicio": [0.0 , -185.0],
-        "velocidade": [46.2 , 0.0],
-        "alvo": [-185.0 , 0.0],
+        "inicio": [-185.0 , 0.0],
+        "velocidade": [0.0 , 46.2],
+        "alvo": [0.0 , -185.0],
         "nome_alvo": "satelite",
-        "roteiro": [(2.0, 4.0, "ESQUERDA")],
+        "roteiro": [(2.0, 4.0, "DIREITA")],
     },
     {
         "nome": "Lua - erro: foi direto sem desviar",
         "arquivo": "lua_erro_sem_desviar",
         "cor": "tab:gray",
-        "posicao_planeta": [0.0 , 220.0],
+        "posicao_planeta": [220.0 , 0.0],
         "raio": 30.0,
         "gravidade": 438.67 * 1.62 / 9.81,
-        "inicio": [160.0 , -380.0],
-        "velocidade": [-11.9 , 44.6],
-        "alvo": [-150.0 , -300.0],
+        "inicio": [-380.0 , 160.0],
+        "velocidade": [44.6 , -11.9],
+        "alvo": [-300.0 , -150.0],
         "nome_alvo": "base",
         "roteiro": [],
     },
@@ -85,11 +88,11 @@ MISSOES = [
         "posicao_planeta": [0.0 , 0.0],
         "raio": 30.0,
         "gravidade": 438.67 * 9.81 / 9.81,
-        "inicio": [-170.0 , -380.0],
-        "velocidade": [-10.0 , 55.0],
-        "alvo": [176.0 , 370.0],
+        "inicio": [-380.0 , -170.0],
+        "velocidade": [55.0 , -10.0],
+        "alvo": [370.0 , 176.0],
         "nome_alvo": "estacao espacial",
-        "roteiro": [(4.0, 5.25, "DIREITA"), (6.5, 9.0, "CIMA")],
+        "roteiro": [(4.0, 5.25, "ESQUERDA"), (6.5, 9.0, "CIMA")],
     },
 ]
 
@@ -119,6 +122,8 @@ def botoes_do_jogador(roteiro, t):
 def cria_missao(missao):
     planeta = cria_planeta(missao["posicao_planeta"], missao["raio"], missao["gravidade"])
     foguete = cria_foguete(missao["inicio"], missao["velocidade"])
+    # comeca apontando para cima, por causa da troca de x e y da mesa deitada
+    foguete["angulo"] = np.pi / 2
     alvo = cria_alvo(missao["alvo"])
     return planeta, foguete, alvo
 
@@ -213,17 +218,17 @@ def joga_missao(missao, conexao, posicao_anterior):
 
 def gera_gif(missao, historico, pasta):
     planeta, foguete, alvo = cria_missao(missao)
-    fig, ax = plt.subplots(figsize=(4.6, 8.4))
-    fig.subplots_adjust(left=0.13, right=0.97, top=0.80, bottom=0.05)
+    fig, ax = plt.subplots(figsize=(8.4, 5.2))
+    fig.subplots_adjust(left=0.08, right=0.97, top=0.78, bottom=0.06)
 
-    metade_x = 200.0
-    metade_y = 400.0
+    metade_x = 400.0
+    metade_y = 200.0
     ax.set_xlim(-metade_x, metade_x)
     ax.set_ylim(-metade_y, metade_y)
     ax.set_aspect("equal")
     ax.set_facecolor("#0b1020")
-    ax.set_xticks(np.arange(-200, 201, 100))
-    ax.set_yticks(np.arange(-400, 401, 100))
+    ax.set_xticks(np.arange(-400, 401, 100))
+    ax.set_yticks(np.arange(-200, 201, 100))
     ax.grid(color="#2a3350", linewidth=0.5)
     ax.tick_params(labelsize=7)
 

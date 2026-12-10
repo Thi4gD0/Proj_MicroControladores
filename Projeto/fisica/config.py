@@ -1,4 +1,4 @@
-# valores fixos da fisica (mesa 400 x 800 mm, passo de 0,01 s, motor, giro,
+# valores fixos da fisica (mesa 800 x 400 mm, passo de 0,01 s, motor, giro,
 # combustivel e corpos de exemplo) ficam direto nas funcoes do corpos.py e do simulacao.py
 # aqui ficam so os valores que mudam na calibracao da cnc e dos testes
 

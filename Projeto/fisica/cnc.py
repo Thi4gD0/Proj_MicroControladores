@@ -13,7 +13,9 @@ def posicao_para_cnc(posicao):
     if not dentro_do_limite(posicao):
         return None
 
-    # soma a metade da mesa (800 x 400 mm) para o canto virar 0,0
+    # a mesa do jogo e 800 x 400 mm, mas o lado de 800 mm da cnc e o eixo Y,
+    # entao o x do jogo vai para o Y da cnc e o y do jogo vai para o X da cnc
+    # e soma a metade da mesa para o canto virar 0,0
     x_cnc = 200.0 + posicao[1]
     y_cnc = 400.0 + posicao[0]
     return np.array([x_cnc , y_cnc])
@@ -66,14 +68,14 @@ if __name__ == "__main__":
     print(posicao_para_cnc([0.0 , 0.0]))
     print(posicao_para_cnc([100.0 , 0.0]))
     print(posicao_para_cnc([-100.0 , 0.0]))
-    print(posicao_para_cnc([0.0 , 500.0]))
+    print(posicao_para_cnc([500.0 , 0.0]))
     print(posicao_para_cnc([50.0 , 50.0]))
 
     print(repr(cria_mensagem(np.array([300.0 , 400.0]))))
 
     conexao = inicia_conexao()
 
-    pontos = [[0.0 , 0.0], [200.0 , 50.0], [100.0 , 300.0], [150.0 , 100.0],[100.0 , 50.0], [100.0 , 150.0]]
+    pontos = [[0.0 , 0.0], [50.0 , 200.0], [300.0 , 100.0], [100.0 , 150.0],[50.0 , 100.0], [150.0 , 100.0]]
     for ponto in pontos:
         posicao_cnc = posicao_para_cnc(ponto)
         if posicao_cnc is not None:

@@ -26,7 +26,7 @@ O simulador é voltado para **crianças**, por isso algumas simplificações for
 - [x] Conversão das posições para as coordenadas da mesa da CNC.
 - [x] Envio dos pontos pela Serial no formato `x;y`, sem confirmação, com o ritmo controlado pelo Python.
 - [x] Função `executa_na_cnc` e teste da trajetória na CNC real.
-- [x] Dimensões reais da área útil da CNC (400 × 800 mm).
+- [x] Dimensões reais da área útil da CNC (800 × 400 mm, com o lado de 800 mm no eixo Y da CNC).
 - [x] Teste de jogo com comandos do jogador e GIFs (`teste_jogada.py`).
 
 **Semana 4 — Integração com a interface e calibração**
@@ -117,7 +117,7 @@ Os valores fixos da física ficam direto nas funções (veja a tabela seguinte).
 | Valor | Onde fica | O que é |
 |---|---|---|
 | 0,01 s | `movimenta_foguete` | Duração de cada passo da física |
-| 400 × 800 mm | `dentro_do_limite` e `posicao_para_cnc` | Tamanho da mesa (de −200 a 200 no x e de −400 a 400 no y) |
+| 800 × 400 mm | `dentro_do_limite` e `posicao_para_cnc` | Tamanho da mesa (de −400 a 400 no x e de −200 a 200 no y) |
 | 10 mm/s² | `aplica_motor` | Aceleração do motor ligado (força 0,3 mN / massa 0,03 kg) |
 | 0,25 % por passo | `aplica_motor` | Gasto de combustível com o motor ligado (25 % por segundo, o tanque dura 4 s) |
 | 90° por segundo | `aplica_motor` | Velocidade do giro (π/2 × 0,01 a cada passo) |
@@ -166,11 +166,11 @@ O bloco de teste roda cinco cenários seguidos, com uma pausa entre eles para ma
 
 | Cenário | Foguete (posição; velocidade) | Alvo | Resultado |
 |---|---|---|---|
-| Órbita grande | (180, 0); (0, 46,83) | (−180, 0) | `alvo_atingido` |
-| Elipse longa | (0, −60); (106, 0) | (0, 340) | `alvo_atingido` |
-| Queda do canto | (150, 350); (−10, 0) | (−150, −350) | `colisao` |
-| Fuga lateral | (180, −350); (0, 40) | (−150, 300) | `fora_da_caixa` |
-| Parâmetro inválido | (10, 0); (0, 0) | (−100, 0) | Mensagem de erro, sem mover a CNC |
+| Órbita grande | (0, 180); (46,83, 0) | (0, −180) | `alvo_atingido` |
+| Elipse longa | (−60, 0); (0, 106) | (340, 0) | `alvo_atingido` |
+| Queda do canto | (350, 150); (0, −10) | (−350, −150) | `colisao` |
+| Fuga lateral | (−350, 180); (40, 0) | (300, −150) | `fora_da_caixa` |
+| Parâmetro inválido | (0, 10); (0, 0) | (0, −100) | Mensagem de erro, sem mover a CNC |
 
 ---
 
@@ -252,7 +252,7 @@ As missões usam a mesa inteira e **gravidade real em proporção** (Terra 9,81,
 
 | Missão | Roteiro do jogador | Resultado | Combustível no fim |
 |---|---|---|---|
-| Júpiter: estilingue até o canto de cima | DIREITA por 0,76 s, CIMA por 0,5 s | `alvo_atingido` em 12,9 s | 87,5% |
+| Júpiter: estilingue até o canto da direita | DIREITA por 0,76 s, CIMA por 0,5 s | `alvo_atingido` em 12,9 s | 87,5% |
 | Terra: estilingue para o outro lado | DIREITA por 1,25 s, CIMA por 0,5 s | `alvo_atingido` em 14,2 s | 87,5% |
 | Terra: volta larga ao redor do planeta | Só gira | `alvo_atingido` em 18,4 s | 100% |
 | Lua (erro): foi direto sem desviar | Nenhum botão | `colisao` em 11,8 s | 100% |
@@ -265,14 +265,16 @@ As missões usam a mesa inteira e **gravidade real em proporção** (Terra 9,81,
 **Conversão de coordenadas** (origem da CNC no canto da mesa):
 
 ```
-x_cnc = x + 200        y_cnc = y + 400
+x_cnc = y + 200        y_cnc = x + 400
 ```
+
+No jogo a mesa fica deitada (800 × 400 mm), mas o lado de 800 mm da CNC é o eixo Y. Por isso o x do jogo vai para o Y da CNC e o y do jogo vai para o X da CNC.
 
 | Posição na física | Posição na mesa |
 |---|---|
 | (0, 0) — centro | (200, 400) — centro da mesa |
-| (100, 0) | (300, 400) |
-| (−100, 0) | (100, 400) |
+| (100, 0) | (200, 500) |
+| (−100, 0) | (200, 300) |
 | (500, 0) — fora da caixa | `None` (não é enviado) |
 
 **Protocolo:**

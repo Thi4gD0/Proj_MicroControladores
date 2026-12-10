@@ -45,11 +45,11 @@ def executa_na_cnc(foguete, planeta, alvo):
 
 if __name__ == "__main__":
     cenarios = [
-        ["orbita grande", [180.0 , 0.0], [0.0 , 46.83], [-180.0 , 0.0]],
-        ["elipse longa", [0.0 , -60.0], [106.0 , 0.0], [0.0 , 340.0]],
-        ["queda do canto", [150.0 , 350.0], [-10.0 , 0.0], [-150.0 , -350.0]],
-        ["fuga lateral", [180.0 , -350.0], [0.0 , 40.0], [-150.0 , 300.0]],
-        ["parametro invalido", [10.0 , 0.0], [0.0 , 0.0], [-100.0 , 0.0]],
+        ["orbita grande", [0.0 , 180.0], [46.83 , 0.0], [0.0 , -180.0]],
+        ["elipse longa", [-60.0 , 0.0], [0.0 , 106.0], [340.0 , 0.0]],
+        ["queda do canto", [350.0 , 150.0], [0.0 , -10.0], [-350.0 , -150.0]],
+        ["fuga lateral", [-350.0 , 180.0], [40.0 , 0.0], [300.0 , -150.0]],
+        ["parametro invalido", [0.0 , 10.0], [0.0 , 0.0], [0.0 , -100.0]],
     ]
 
     print("planeta na cnc:", posicao_para_cnc(planeta["posicao"]))
