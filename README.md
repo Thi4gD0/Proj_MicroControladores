@@ -26,7 +26,7 @@ O simulador é voltado para **crianças**, por isso algumas simplificações for
 - [x] Conversão das posições para as coordenadas da mesa da CNC.
 - [x] Envio dos pontos pela Serial no formato `x;y;angulo`, sem confirmação, com o ritmo controlado pelo Python.
 - [x] Função `executa_na_cnc` e teste da trajetória na CNC real.
-- [x] Dimensões reais da área útil da CNC (800 × 400 mm, com o lado de 800 mm no eixo Y da CNC).
+- [x] Dimensões reais da área útil da CNC (800 × 400 mm, com o lado de 800 mm no eixo X da CNC).
 - [x] Teste de jogo com comandos do jogador e GIFs (`teste_jogada.py`).
 
 **Semana 4 — Integração com a interface e calibração**
@@ -268,16 +268,16 @@ As missões usam a mesa inteira e **gravidade real em proporção** (Terra 9,81,
 **Conversão de coordenadas** (origem da CNC no canto da mesa):
 
 ```
-x_cnc = y + 200        y_cnc = x + 400
+x_cnc = x + 400        y_cnc = y + 200
 ```
 
-No jogo a mesa fica deitada (800 × 400 mm), mas o lado de 800 mm da CNC é o eixo Y. Por isso o x do jogo vai para o Y da CNC e o y do jogo vai para o X da CNC.
+A mesa tem 800 × 400 mm e o lado de 800 mm é o eixo X da CNC, então o x do jogo é o X da CNC e o y do jogo é o Y da CNC. Só soma a metade da mesa para a origem ir do centro para o canto.
 
 | Posição na física | Posição na mesa |
 |---|---|
-| (0, 0) — centro | (200, 400) — centro da mesa |
-| (100, 0) | (200, 500) |
-| (−100, 0) | (200, 300) |
+| (0, 0) — centro | (400, 200) — centro da mesa |
+| (100, 0) | (500, 200) |
+| (−100, 0) | (300, 200) |
 | (500, 0) — fora da caixa | `None` (não é enviado) |
 
 **Protocolo:**
@@ -285,7 +285,7 @@ No jogo a mesa fica deitada (800 × 400 mm), mas o lado de 800 mm da CNC é o ei
 | Item | Definição |
 |---|---|
 | Mensagem | `x;y;angulo\n` — posição na mesa (mm, 2 casas decimais) e ângulo do foguete (graus, 1 casa decimal). Ex.: `300.00;400.00;90.0` |
-| Ângulo | 0° = bico apontando para o Y crescente da CNC (direita da tela), crescendo no sentido anti-horário. É absoluto e acumulado (pode passar de 360 ou ser negativo), para o motor girar sempre pelo caminho curto |
+| Ângulo | 0° = bico apontando para o X crescente da CNC (direita da tela), crescendo no sentido anti-horário. É absoluto e acumulado (pode passar de 360 ou ser negativo), para o motor girar sempre pelo caminho curto |
 | Baud rate | 9600, igual nos dois lados |
 | Homing | Feito pelo **código do Arduino**, sozinho, quando a conexão é aberta (o Arduino reinicia). O Python só espera `5 s + ESPERA_HOMING` |
 | Ritmo | Um ponto a cada `PASSOS_POR_ENVIO` passos. Na `execucao_da_cnc` e no `teste_jogada`, com `INTERVALO_ENVIO` entre os envios; no jogo ao vivo, com `espera=0`, no ritmo do jogo |

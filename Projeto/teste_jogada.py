@@ -18,7 +18,6 @@ from fisica.cnc import (inicia_conexao, posicao_para_cnc, angulo_para_cnc,
 # --MISSOES QUE USAM A MESA INTEIRA (800 x 400 mm)-- #
 # com a mesa deitada, x e y de cada missao foram trocados (como um espelho)
 # por isso o foguete comeca apontando para cima e ESQUERDA e DIREITA trocaram de lugar
-# assim a cnc faz exatamente o mesmo caminho de antes
 # a gravidade de cada planeta e proporcional a real (Terra = 438,67 mm/s2 na escala do projeto)
 #   Terra g = 9,81 m/s2    Lua g = 1,62 m/s2    Jupiter g = 24,79 m/s2
 #
