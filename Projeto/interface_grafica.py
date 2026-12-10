@@ -132,8 +132,42 @@ def angdir():
 # --FISICA DO JOGO (Thiago)-- #
 # roda a cada 100 ms dentro do checagem(): le os botoes e calcula a fisica
 
+global passo
+passo = 0
+
 def roda_fisica():
-  print("cima:", segurarcima, "esq:", seguraresq, "dir:", segurardir)
+  global passo
+  global state
+  global acabou
+  global ganhou
+
+  # botoes viram dois numeros para a fisica
+  acelerador = 0
+  giro = 0
+  if segurarcima == True:
+    acelerador = 1
+  if seguraresq == True:
+    giro = -1
+  elif segurardir == True:
+    giro = 1
+
+  # 10 passos de 0,01 s = 0,1 s, o mesmo tempo do checagem
+  for i in range(10):
+    estado = fs.passo_simulacao(foguete, planeta, alvo, acelerador, giro)
+    passo = passo + 1
+    if estado["evento"] != "voando":
+      break
+
+  print("tempo", round(passo * 0.01, 1), "posicao", estado["posicao"].round(1), "combustivel", estado["combustivel"], estado["evento"])
+
+  # fim do jogo: avisa a interface do Gabriel mudando as variaveis dele
+  if estado["evento"] != "voando":
+    state = False
+    acabou = True
+    if estado["evento"] == "alvo_atingido":
+      ganhou = True
+    if estado["evento"] == "sem_combustivel":
+      atualizar_comb()
 
 hello = tk.StringVar()
 comb = tk.Label(janela, textvariable=hello)
