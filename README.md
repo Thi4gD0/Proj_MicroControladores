@@ -268,10 +268,10 @@ As missões usam a mesa inteira e **gravidade real em proporção** (Terra 9,81,
 **Conversão de coordenadas** (origem da CNC no canto da mesa):
 
 ```
-x_cnc = x + 400        y_cnc = y + 200
+x_cnc = 400 + x        y_cnc = 200 − y
 ```
 
-A mesa tem 800 × 400 mm e o lado de 800 mm é o eixo X da CNC, então o x do jogo é o X da CNC e o y do jogo é o Y da CNC. Só soma a metade da mesa para a origem ir do centro para o canto.
+A mesa tem 800 × 400 mm e o lado de 800 mm é o eixo X da CNC, então o x do jogo é o X da CNC e o y do jogo é o Y da CNC. Soma a metade da mesa para a origem ir do centro para o canto, e o y entra com o sinal trocado porque o Y da CNC cresce para baixo da mesa, ao contrário do jogo.
 
 | Posição na física | Posição na mesa |
 |---|---|

@@ -4,6 +4,7 @@ import fisica.corpos as fc
 import fisica.simulacao as fs
 import numpy as np
 import threading
+from time import sleep
 import fisica.cnc as cnc
 from fisica.config import VELOCIDADE_CNC, PASSOS_POR_CICLO, CICLOS_POR_ENVIO
 
@@ -399,6 +400,9 @@ def conecta_cnc():
   print("CNC: conectando e fazendo o homing...")
   try:
     conexao = cnc.inicia_conexao()
+    # ja leva o foguete para a partida, assim o COMECAR quase nao precisa esperar
+    print("CNC: levando o foguete para a partida...")
+    sleep(leva_para_partida())
     print("CNC: pronta, pode apertar COMECAR")
   except Exception as erro:
     # sem cnc o jogo roda so na tela, e as mensagens aparecem no terminal
@@ -406,23 +410,31 @@ def conecta_cnc():
     cnc.MODO_TESTE = True
   cnc_pronta = True
 
-# manda a posicao e o angulo do foguete para a cnc, se ele estiver dentro da mesa
+# manda a posicao e o angulo do foguete para a cnc
+# se o foguete saiu da mesa, manda o ponto da borda por onde ele saiu (5 mm antes do limite)
 def envia_para_cnc(estado):
   global ultima_posicao_cnc
-  posicao_cnc = cnc.posicao_para_cnc(estado["posicao"])
+  posicao = np.clip(estado["posicao"], [-395.0, -195.0], [395.0, 195.0])
+  posicao_cnc = cnc.posicao_para_cnc(posicao)
   if posicao_cnc is None:
     return
   mensagem = cnc.cria_mensagem(posicao_cnc, cnc.angulo_para_cnc(estado["angulo"]))
   cnc.envia_posicao(conexao, mensagem, espera=0)
   ultima_posicao_cnc = posicao_cnc
 
-# manda o foguete para a partida e calcula quantos ciclos de 0,1 s esperar ate ele chegar
-def prepara_cnc():
-  global espera_cnc
+# manda o foguete para a partida e devolve quantos segundos a cnc leva para chegar la
+def leva_para_partida():
   posicao_partida = cnc.posicao_para_cnc(foguete["posicao"])
   distancia = np.linalg.norm(posicao_partida - ultima_posicao_cnc)
   envia_para_cnc(foguete)
-  espera_cnc = int((distancia / VELOCIDADE_CNC + 1.0) * 10)
+  if cnc.MODO_TESTE:
+    return 0.0
+  return distancia / VELOCIDADE_CNC
+
+# no COMECAR: leva o foguete para a partida e espera ele chegar, com meio segundo de folga
+def prepara_cnc():
+  global espera_cnc
+  espera_cnc = int((leva_para_partida() + 0.5) * 10)
 
 # escreve na tela quantos segundos faltam para a cnc chegar na partida
 def mostra_contagem(ciclos):
