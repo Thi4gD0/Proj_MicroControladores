@@ -72,14 +72,14 @@ def passo_simulacao(foguete, planeta, alvo, acelerador=0, giro=0):
     return estado
 
 
-# calcula a area limite usada na simulacao, a mesa tem 400 x 800 mm
-# com o centro em 0,0, entao vai de -200 a 200 no x e de -400 a 400 no y
+# calcula a area limite usada na simulacao, a mesa tem 800 x 400 mm
+# com o centro em 0,0, entao vai de -400 a 400 no x e de -200 a 200 no y
 
 def dentro_do_limite(posicao):
     x = posicao[0]
     y = posicao[1]
-    metade_largura = 200.0
-    metade_altura = 400.0
+    metade_largura = 400.0
+    metade_altura = 200.0
     return (-metade_largura <= x <= metade_largura) and (-metade_altura <= y <= metade_altura)
 
 # analisa os parametros e verifica se os valores estao validos para os calculos

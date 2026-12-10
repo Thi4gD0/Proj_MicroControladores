@@ -160,11 +160,13 @@ def roda_fisica():
       break
 
   desenha_foguete(estado, acelerador)
+  desenha_placar(estado["combustivel"], passo * 0.01)
 
   # fim do jogo: avisa a interface do Gabriel mudando as variaveis dele
   if estado["evento"] != "voando":
     state = False
     acabou = True
+    mostra_mensagem_fim(estado["evento"])
     if estado["evento"] == "alvo_atingido":
       ganhou = True
     if estado["evento"] == "sem_combustivel":
@@ -259,14 +261,14 @@ jogo.title("Mini game")
 jogo.geometry("+660+0")
 jogo.protocol("WM_DELETE_WINDOW", janela.destroy)
 
-tela = tk.Canvas(jogo, width=400*ESCALA, height=800*ESCALA, bg="black")
+tela = tk.Canvas(jogo, width=800*ESCALA, height=400*ESCALA, bg="black")
 tela.pack()
 
 # converte uma posicao da fisica (mm, centro da mesa = 0,0, y para cima)
 # para pixel da tela (canto de cima = 0,0, y para baixo)
 def converte_para_tela(posicao):
-  x = (posicao[0] + 200) * ESCALA
-  y = (400 - posicao[1]) * ESCALA
+  x = (posicao[0] + 400) * ESCALA
+  y = (200 - posicao[1]) * ESCALA
   return x, y
 
 # desenha um circulo a partir do centro e do raio em mm
@@ -281,8 +283,7 @@ def desenha_cenario():
   desenha_circulo(planeta["posicao"], planeta["raio"], "royalblue", "royalblue")
   desenha_circulo(alvo["posicao"], alvo["tolerancia"], "", "lime")
   desenha_foguete(foguete, 0)
-
-
+  desenha_placar(foguete["combustivel"], 0)
 
 # calcula os 3 pontos do triangulo do foguete, com o bico apontando para o angulo da nave
 def calcula_pontas_foguete(posicao, angulo):
@@ -305,7 +306,34 @@ def desenha_foguete(estado, acelerador):
     cor = "orange"
   else:
     cor = "white"
+  desenha_rastro(estado["posicao"])  
   tela.create_polygon(calcula_pontas_foguete(estado["posicao"], estado["angulo"]), fill=cor, tags="foguete")
+
+
+# deixa um pontinho cinza por onde o foguete passa (o rastro nao e apagado)
+def desenha_rastro(posicao):
+  x, y = converte_para_tela(posicao)
+  tela.create_oval(x - 1, y - 1, x + 1, y + 1, fill="gray50", outline="")
+
+# escreve o combustivel e o tempo de jogo no topo da tela
+def desenha_placar(combustivel, tempo):
+  tela.delete("placar")
+  tela.create_text(10, 15, text="Combustivel: %d%%" % combustivel, fill="white", anchor="w", tags="placar")
+  tela.create_text(290, 15, text="Tempo: %.1f s" % tempo, fill="white", anchor="e", tags="placar")
+
+# mostra a mensagem de fim de jogo na parte de cima da tela do jogo
+def mostra_mensagem_fim(evento):
+  textos = {
+    "alvo_atingido": "VOCE GANHOU!",
+    "colisao": "BATEU NO PLANETA",
+    "fora_da_caixa": "SAIU DA MESA",
+    "sem_combustivel": "ACABOU O COMBUSTIVEL",
+  }
+  if evento == "alvo_atingido":
+    cor = "lime"
+  else:
+    cor = "red"
+  tela.create_text(150, 150, text=textos[evento], fill=cor, font=("Arial", 14, "bold"))
 
 
 # # --REINICIO (Thiago)-- #

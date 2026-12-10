@@ -13,7 +13,7 @@ PASSOS_POR_QUADROS = 10
 PORTA_SERIAL = "COM5"
 
 # Liga ou desliga os teste
-MODO_TESTE = True
+MODO_TESTE = False
 
 # define a cada quantos passos do calculo da fisica
 # um passo vai para cnc

@@ -13,9 +13,9 @@ def posicao_para_cnc(posicao):
     if not dentro_do_limite(posicao):
         return None
 
-    # soma a metade da mesa (400 x 800 mm) para o canto virar 0,0
-    x_cnc = 200.0 + posicao[0]
-    y_cnc = 400.0 + posicao[1]
+    # soma a metade da mesa (800 x 400 mm) para o canto virar 0,0
+    x_cnc = 200.0 + posicao[1]
+    y_cnc = 400.0 + posicao[0]
     return np.array([x_cnc , y_cnc])
 
 
