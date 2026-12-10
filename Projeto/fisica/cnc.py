@@ -25,10 +25,20 @@ def posicao_para_cnc(posicao):
 # e transforma em uma mensagem em formato especifico que 
 # a mesma vai ler por via serial 
 
-def cria_mensagem(posicao_cnc):
+# funcao que converte o angulo da fisica (radianos) para graus, que e o que a cnc usa
+# o angulo nao e limitado a 0-360, para o motor nao dar a volta inteira de 359 para 1 grau
+
+def angulo_para_cnc(angulo):
+    return np.degrees(angulo)
+
+
+# funcao que recebe a posicao e o angulo ja adaptados para a cnc
+# e transforma na mensagem x;y;angulo que a cnc vai ler pela serial
+
+def cria_mensagem(posicao_cnc, angulo_cnc):
     x = posicao_cnc[0]
     y = posicao_cnc[1]
-    return "%.2f;%.2f\n" % (x, y)
+    return "%.2f;%.2f;%.1f\n" % (x, y, angulo_cnc)
 
 
 # funcao que realiza a inicializacao dos comandos de Serial
@@ -71,7 +81,7 @@ if __name__ == "__main__":
     print(posicao_para_cnc([500.0 , 0.0]))
     print(posicao_para_cnc([50.0 , 50.0]))
 
-    print(repr(cria_mensagem(np.array([300.0 , 400.0]))))
+    print(repr(cria_mensagem(np.array([300.0 , 400.0]), 90.0)))
 
     conexao = inicia_conexao()
 
@@ -79,7 +89,7 @@ if __name__ == "__main__":
     for ponto in pontos:
         posicao_cnc = posicao_para_cnc(ponto)
         if posicao_cnc is not None:
-            mensagem = cria_mensagem(posicao_cnc)
+            mensagem = cria_mensagem(posicao_cnc, 0.0)
             envia_posicao(conexao , mensagem)
             print("enviado", repr(mensagem))
             sleep(3)

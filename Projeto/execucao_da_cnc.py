@@ -2,7 +2,7 @@ from time import sleep
 from fisica.corpos import (planeta, cria_alvo, cria_foguete)
 from fisica.config import (PASSOS_POR_ENVIO, ESPERA_INICIAL)
 from fisica.simulacao import (valida_parametros, passo_simulacao)
-from fisica.cnc import (inicia_conexao, posicao_para_cnc, 
+from fisica.cnc import (inicia_conexao, posicao_para_cnc, angulo_para_cnc, 
                         cria_mensagem, envia_posicao, finaliza_conexao)
 
 
@@ -25,7 +25,7 @@ def executa_na_cnc(foguete, planeta, alvo):
             coordenadas_cnc = posicao_para_cnc(estado["posicao"])
             if coordenadas_cnc is None:
                 break
-            mensagem = cria_mensagem(coordenadas_cnc)
+            mensagem = cria_mensagem(coordenadas_cnc, angulo_para_cnc(estado["angulo"]))
             if envia_posicao(conexao , mensagem) == False:
                 break
 
@@ -38,7 +38,7 @@ def executa_na_cnc(foguete, planeta, alvo):
 
     coordenadas_cnc = posicao_para_cnc(estado["posicao"])
     if coordenadas_cnc is not None:
-        envia_posicao(conexao , cria_mensagem(coordenadas_cnc))
+        envia_posicao(conexao , cria_mensagem(coordenadas_cnc, angulo_para_cnc(estado["angulo"])))
     sleep(5)
     finaliza_conexao(conexao)
     return estado["evento"]

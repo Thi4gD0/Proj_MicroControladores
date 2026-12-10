@@ -24,7 +24,7 @@ O simulador é voltado para **crianças**, por isso algumas simplificações for
 
 **Semana 3 — Integração inicial** ✅
 - [x] Conversão das posições para as coordenadas da mesa da CNC.
-- [x] Envio dos pontos pela Serial no formato `x;y`, sem confirmação, com o ritmo controlado pelo Python.
+- [x] Envio dos pontos pela Serial no formato `x;y;angulo`, sem confirmação, com o ritmo controlado pelo Python.
 - [x] Função `executa_na_cnc` e teste da trajetória na CNC real.
 - [x] Dimensões reais da área útil da CNC (800 × 400 mm, com o lado de 800 mm no eixo Y da CNC).
 - [x] Teste de jogo com comandos do jogador e GIFs (`teste_jogada.py`).
@@ -153,7 +153,8 @@ Os valores fixos da física ficam direto nas funções (veja a tabela seguinte).
 | Função | O que faz | Retorno |
 |---|---|---|
 | `posicao_para_cnc(posicao)` | Converte a posição da física (origem no centro) para a mesa (origem no canto) | Vetor em mm, ou `None` se estiver fora da caixa |
-| `cria_mensagem(posicao_cnc)` | Monta o texto no formato combinado | `"x;y\n"` |
+| `angulo_para_cnc(angulo)` | Converte o ângulo da física (radianos) para graus, sem limitar a 0–360 | Ângulo em graus |
+| `cria_mensagem(posicao_cnc, angulo_cnc)` | Monta o texto no formato combinado | `"x;y;angulo\n"` |
 | `inicia_conexao()` | Abre a Serial e espera o Arduino reiniciar (5 s) e a CNC fazer o homing sozinha (`ESPERA_HOMING`) | A conexão, ou `None` em modo de teste |
 | `envia_posicao(conexao, mensagem, espera=INTERVALO_ENVIO)` | Envia a mensagem e espera `espera` segundos (no jogo ao vivo, usar `espera=0`) | `True` |
 | `finaliza_conexao(conexao)` | Fecha a Serial | — |
@@ -207,12 +208,12 @@ Quem decide quando o jogo acaba é a interface, olhando o `"evento"`.
 ```python
 from fisica.corpos import cria_planeta, cria_foguete, cria_alvo
 from fisica.simulacao import valida_parametros, passo_simulacao
-from fisica.cnc import inicia_conexao, posicao_para_cnc, cria_mensagem, envia_posicao
+from fisica.cnc import inicia_conexao, posicao_para_cnc, angulo_para_cnc, cria_mensagem, envia_posicao
 from fisica.config import PASSOS_POR_ENVIO
 
 planeta = cria_planeta([0, 0], 30, 438.67)
-foguete = cria_foguete([150, -350], [0, 0])
-alvo = cria_alvo([-150, 300])
+foguete = cria_foguete([-350, 150], [0, 0])
+alvo = cria_alvo([300, -150])
 erro = valida_parametros(foguete, planeta, alvo)   # None = tudo certo, ou uma str com o erro
 
 conexao = inicia_conexao()
@@ -228,7 +229,7 @@ passo = passo + 1
 if passo % PASSOS_POR_ENVIO == 0:
     posicao_cnc = posicao_para_cnc(estado["posicao"])
     if posicao_cnc is not None:
-        envia_posicao(conexao, cria_mensagem(posicao_cnc), espera=0)
+        envia_posicao(conexao, cria_mensagem(posicao_cnc, angulo_para_cnc(estado["angulo"])), espera=0)
 ```
 
 ### Como o combustível funciona
@@ -281,7 +282,8 @@ No jogo a mesa fica deitada (800 × 400 mm), mas o lado de 800 mm da CNC é o ei
 
 | Item | Definição |
 |---|---|
-| Mensagem | `x;y\n` — posição na mesa (mm), com 2 casas decimais. Ex.: `300.00;400.00` |
+| Mensagem | `x;y;angulo\n` — posição na mesa (mm, 2 casas decimais) e ângulo do foguete (graus, 1 casa decimal). Ex.: `300.00;400.00;90.0` |
+| Ângulo | 0° = bico apontando para o Y crescente da CNC (direita da tela), crescendo no sentido anti-horário. É absoluto e acumulado (pode passar de 360 ou ser negativo), para o motor girar sempre pelo caminho curto |
 | Baud rate | 9600, igual nos dois lados |
 | Homing | Feito pelo **código do Arduino**, sozinho, quando a conexão é aberta (o Arduino reinicia). O Python só espera `5 s + ESPERA_HOMING` |
 | Ritmo | Um ponto a cada `PASSOS_POR_ENVIO` passos. Na `execucao_da_cnc` e no `teste_jogada`, com `INTERVALO_ENVIO` entre os envios; no jogo ao vivo, com `espera=0`, no ritmo do jogo |
@@ -349,7 +351,7 @@ python -m execucao_da_cnc             # cinco cenários enviados para a CNC
 python -m teste_jogada                # teste de jogo com missões e GIFs
 ```
 
-**Para usar a CNC real:** rodar no computador com o Arduino conectado (o Codespaces não acessa portas USB), definir a `PORTA_SERIAL` e mudar `MODO_TESTE` para `False`. O Arduino deve usar `Serial.begin(9600)`, aceitar `x;y` em mm e fazer o homing sozinho ao ligar. Antes de fazer o commit, voltar o `MODO_TESTE` para `True`.
+**Para usar a CNC real:** rodar no computador com o Arduino conectado (o Codespaces não acessa portas USB), definir a `PORTA_SERIAL` e mudar `MODO_TESTE` para `False`. O Arduino deve usar `Serial.begin(9600)`, aceitar `x;y;angulo` (mm e graus) e fazer o homing sozinho ao ligar. Antes de fazer o commit, voltar o `MODO_TESTE` para `True`.
 
 ---
 

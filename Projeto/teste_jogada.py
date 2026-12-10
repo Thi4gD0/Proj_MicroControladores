@@ -11,7 +11,7 @@ from fisica.corpos import cria_planeta, cria_foguete, cria_alvo
 from fisica.simulacao import valida_parametros, passo_simulacao
 from fisica.config import (PASSOS_POR_ENVIO, PASSOS_POR_QUADROS,
                            VELOCIDADE_CNC, MODO_TESTE)
-from fisica.cnc import (inicia_conexao, posicao_para_cnc,
+from fisica.cnc import (inicia_conexao, posicao_para_cnc, angulo_para_cnc,
                         cria_mensagem, envia_posicao, finaliza_conexao)
 
 
@@ -195,7 +195,7 @@ def joga_missao(missao, conexao, posicao_anterior):
             coordenadas_cnc = posicao_para_cnc(estado["posicao"])
             if coordenadas_cnc is None:
                 break
-            envia_posicao(conexao , cria_mensagem(coordenadas_cnc))
+            envia_posicao(conexao , cria_mensagem(coordenadas_cnc, angulo_para_cnc(estado["angulo"])))
             if primeiro_ponto and not MODO_TESTE:
                 sleep(tempo_deslocamento(posicao_anterior, coordenadas_cnc))
             primeiro_ponto = False
@@ -206,7 +206,7 @@ def joga_missao(missao, conexao, posicao_anterior):
 
     coordenadas_cnc = posicao_para_cnc(estado["posicao"])
     if coordenadas_cnc is not None:
-        envia_posicao(conexao , cria_mensagem(coordenadas_cnc))
+        envia_posicao(conexao , cria_mensagem(coordenadas_cnc, angulo_para_cnc(estado["angulo"])))
         if not MODO_TESTE:
             sleep(tempo_deslocamento(ultima_cnc, coordenadas_cnc))
         ultima_cnc = coordenadas_cnc
