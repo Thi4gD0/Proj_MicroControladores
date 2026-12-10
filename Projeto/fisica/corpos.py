@@ -36,9 +36,9 @@ def cria_alvo(posicao):
 
 # Variaveis / Chamadas
 
-# exemplo padrao: planeta no centro, raio 30 mm e gravidade da Terra na escala do projeto (438,67 mm/s2)
+# exemplo padrao: planeta no centro, raio 30 mm e gravidade da Terra na escala do projeto (300 mm/s2)
 # foguete a 100 mm do centro com a velocidade da orbita circular v = raiz(mi / r)
-planeta = cria_planeta([0.0 , 0.0], 30, 438.67)
+planeta = cria_planeta([0.0 , 0.0], 30, 300)
 foguete = cria_foguete([100.0 , 0.0], velocidade=[0.0 , np.sqrt(planeta["mi"] / 100.0)])
 alvo = cria_alvo([-100.0 , 0.0])
 

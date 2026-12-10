@@ -43,6 +43,7 @@ labelcomeco = tk.Label(
 def comecar():
   global state
   global tempc
+  reinicia_jogo()
   tempc = datetime.now()
   print("Começando o jogo.")
   labelcomeco.place(x=130, y=130)
@@ -158,7 +159,7 @@ def roda_fisica():
     if estado["evento"] != "voando":
       break
 
-  print("tempo", round(passo * 0.01, 1), "posicao", estado["posicao"].round(1), "combustivel", estado["combustivel"], estado["evento"])
+  desenha_foguete(estado, acelerador)
 
   # fim do jogo: avisa a interface do Gabriel mudando as variaveis dele
   if estado["evento"] != "voando":
@@ -244,6 +245,94 @@ botao5.bind('<ButtonRelease-1>',soltardireita)
 #slider = tk.Scale(janela, from_=0, to=100, orient=tk.HORIZONTAL)
 #slider.place(x=250, y=170)
 
+
+
+
+# --TELA DO JOGO (Thiago)-- #
+# janela separada que desenha o jogo, aberta ao lado da janela de comandos
+# a mesa tem 400 x 800 mm e aparece na tela como 300 x 600 pixels
+
+ESCALA = 0.75
+
+jogo = tk.Toplevel(janela)
+jogo.title("Mini game")
+jogo.geometry("+660+0")
+jogo.protocol("WM_DELETE_WINDOW", janela.destroy)
+
+tela = tk.Canvas(jogo, width=400*ESCALA, height=800*ESCALA, bg="black")
+tela.pack()
+
+# converte uma posicao da fisica (mm, centro da mesa = 0,0, y para cima)
+# para pixel da tela (canto de cima = 0,0, y para baixo)
+def converte_para_tela(posicao):
+  x = (posicao[0] + 200) * ESCALA
+  y = (400 - posicao[1]) * ESCALA
+  return x, y
+
+# desenha um circulo a partir do centro e do raio em mm
+def desenha_circulo(posicao, raio, cor_dentro, cor_borda):
+  x, y = converte_para_tela(posicao)
+  raio_tela = raio * ESCALA
+  tela.create_oval(x - raio_tela, y - raio_tela, x + raio_tela, y + raio_tela, fill=cor_dentro, outline=cor_borda)
+
+# desenha o que nao muda durante a partida: planeta, alvo e o foguete parado
+def desenha_cenario():
+  tela.delete("all")
+  desenha_circulo(planeta["posicao"], planeta["raio"], "royalblue", "royalblue")
+  desenha_circulo(alvo["posicao"], alvo["tolerancia"], "", "lime")
+  desenha_foguete(foguete, 0)
+
+
+
+# calcula os 3 pontos do triangulo do foguete, com o bico apontando para o angulo da nave
+def calcula_pontas_foguete(posicao, angulo):
+  tamanho = 15
+  bico = posicao + tamanho * np.array([np.cos(angulo), np.sin(angulo)])
+  ponta_esquerda = posicao + tamanho * 0.6 * np.array([np.cos(angulo + 2.5), np.sin(angulo + 2.5)])
+  ponta_direita = posicao + tamanho * 0.6 * np.array([np.cos(angulo - 2.5), np.sin(angulo - 2.5)])
+  pontos = []
+  for ponta in (bico, ponta_esquerda, ponta_direita):
+    x, y = converte_para_tela(ponta)
+    pontos.append(x)
+    pontos.append(y)
+  return pontos
+
+# apaga o foguete antigo e desenha na posicao nova
+# laranja com o motor ligado, branco com o motor desligado
+def desenha_foguete(estado, acelerador):
+  tela.delete("foguete")
+  if acelerador == 1:
+    cor = "orange"
+  else:
+    cor = "white"
+  tela.create_polygon(calcula_pontas_foguete(estado["posicao"], estado["angulo"]), fill=cor, tags="foguete")
+
+
+# # --REINICIO (Thiago)-- #
+# volta tudo para o inicio: foguete novo, relogio zerado, mensagens apagadas e tela redesenhada
+def reinicia_jogo():
+  global foguete
+  global passo
+  global acabou
+  global ganhou
+  global qnt
+  global segurarcima
+  global seguraresq
+  global segurardir
+  foguete = fc.cria_foguete([100.0, 0.0], [0.0, np.sqrt(planeta["mi"] / 100.0)])
+  passo = 0
+  segurarcima = False
+  seguraresq = False
+  segurardir = False
+  acabou = False
+  ganhou = False
+  labelfim.place_forget()
+  labelganhou.place_forget()
+  qnt = "COMBUSTIVEL RESTANTE: XXXXXXXXXX"
+  hello.set(qnt)
+  desenha_cenario()
+
+desenha_cenario()
 
 janela.mainloop()
 

@@ -45,11 +45,11 @@ def aplica_motor(foguete, acelerador, giro):
 
     # gasta 0,25 % por passo com o motor ligado (5 L/s de um tanque de 20 L = 25 % por segundo)
     # e arredonda para nao acumular erro de conta (9.9999999 vira 10.0)
-    foguete["combustivel"] = round(max(0 , foguete["combustivel"] - 0.25 * acelerador), 2)
+    foguete["combustivel"] = round(max(0 , foguete["combustivel"] - 0.20 * acelerador), 2)
 
     if foguete["combustivel"] > 0:
-        # motor ligado acelera 10 mm/s2 (forca 0,3 mN / massa 0,03 kg)
-        intensidade = 10.0 * acelerador
+        # motor ligado acelera 25 mm/s2 (forca 0,3 mN / massa 0,03 kg)
+        intensidade = 25.0 * acelerador
         direcao = np.array([np.cos(foguete["angulo"]) , np.sin(foguete["angulo"])])
         return intensidade * direcao
     return np.array([0.0 , 0.0])
