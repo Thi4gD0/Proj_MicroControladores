@@ -13,11 +13,11 @@ def posicao_para_cnc(posicao):
     if not dentro_do_limite(posicao):
         return None
 
-    # a mesa tem 800 x 400 mm e o lado de 800 mm e o eixo X da cnc
-    # soma a metade da mesa para o canto virar 0,0
-    # o Y da cnc cresce para baixo da mesa, ao contrario do jogo, por isso o y entra com sinal trocado
-    x_cnc = 400.0 + posicao[0]
-    y_cnc = 200.0 - posicao[1]
+    # a mesa do jogo e 800 x 400 mm, mas o lado de 800 mm da cnc e o eixo Y,
+    # entao o x do jogo vai para o Y da cnc e o y do jogo vai para o X da cnc
+    # e soma a metade da mesa para o canto virar 0,0
+    x_cnc = 200.0 + posicao[1]
+    y_cnc = 400.0 + posicao[0]
     return np.array([x_cnc , y_cnc])
 
 
