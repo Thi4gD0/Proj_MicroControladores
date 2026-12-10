@@ -33,3 +33,12 @@ ESPERA_HOMING = 10.0
 
 # velocidade media da cnc em mm por segundo
 VELOCIDADE_CNC = 50.0
+
+
+# --Jogo ao vivo-- #
+# passos da fisica a cada 0,1 s da interface: 10 = tempo real, 5 = camera lenta (metade da velocidade)
+# a camera lenta deixa o foguete devagar o bastante para a cnc acompanhar a tela
+PASSOS_POR_CICLO = 5
+
+# a cada quantos ciclos de 0,1 s da interface um ponto vai para a cnc (5 = a cada 0,5 s)
+CICLOS_POR_ENVIO = 5

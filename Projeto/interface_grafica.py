@@ -5,7 +5,7 @@ import fisica.simulacao as fs
 import numpy as np
 import threading
 import fisica.cnc as cnc
-from fisica.config import PASSOS_POR_ENVIO, VELOCIDADE_CNC
+from fisica.config import VELOCIDADE_CNC, PASSOS_POR_CICLO, CICLOS_POR_ENVIO
 
 # SETAR PARAMETROS GLBOAIS
 global state
@@ -166,15 +166,17 @@ def roda_fisica():
   elif segurardir == True:
     giro = 1
 
-  # 10 passos de 0,01 s = 0,1 s, o mesmo tempo do checagem
-  for i in range(10):
+  # PASSOS_POR_CICLO passos de 0,01 s a cada 0,1 s do checagem
+  # com 10 o jogo roda em tempo real, com 5 em camera lenta para a cnc conseguir acompanhar
+  for i in range(PASSOS_POR_CICLO):
     estado = fs.passo_simulacao(foguete, planeta, alvo, acelerador, giro)
     passo = passo + 1
-    # a cada PASSOS_POR_ENVIO passos (0,5 s) manda a posicao e o angulo para a cnc
-    if passo % PASSOS_POR_ENVIO == 0:
-      envia_para_cnc(estado)
     if estado["evento"] != "voando":
       break
+
+  # a cada CICLOS_POR_ENVIO ciclos de 0,1 s (0,5 s de verdade) manda a posicao e o angulo para a cnc
+  if passo % (PASSOS_POR_CICLO * CICLOS_POR_ENVIO) == 0:
+    envia_para_cnc(estado)
 
   desenha_foguete(estado, acelerador)
   desenha_placar(estado["combustivel"], passo * 0.01)
@@ -384,7 +386,7 @@ desenha_cenario()
 
 # --CNC NO JOGO (Thiago)-- #
 # a cnc conecta em paralelo (thread) para a janela nao travar durante o homing
-# e recebe a posicao e o angulo do foguete a cada PASSOS_POR_ENVIO passos
+# e recebe a posicao e o angulo do foguete a cada CICLOS_POR_ENVIO ciclos de 0,1 s
 conexao = None
 cnc_pronta = False
 ultima_posicao_cnc = np.array([0.0, 0.0])

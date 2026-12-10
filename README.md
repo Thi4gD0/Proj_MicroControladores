@@ -111,6 +111,8 @@ Os valores fixos da física ficam direto nas funções (veja a tabela seguinte).
 | | `ESPERA_INICIAL` | 5.0 | s para a CNC chegar ao primeiro ponto (`execucao_da_cnc`) |
 | CNC | `ESPERA_HOMING` | 10.0 | s que a CNC leva para fazer o homing sozinha ao conectar |
 | | `VELOCIDADE_CNC` | 50.0 | mm/s (usada para calcular as esperas pela distância) |
+| Jogo ao vivo | `PASSOS_POR_CICLO` | 5 | passos da física a cada 0,1 s da interface (10 = tempo real, 5 = câmera lenta para a CNC acompanhar) |
+| | `CICLOS_POR_ENVIO` | 5 | ciclos de 0,1 s entre um ponto e outro para a CNC (5 = a cada 0,5 s) |
 
 ### Valores fixos direto nas funções
 
