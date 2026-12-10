@@ -3,6 +3,9 @@ from datetime import datetime, timedelta
 import fisica.corpos as fc
 import fisica.simulacao as fs
 import numpy as np
+import threading
+import fisica.cnc as cnc
+from fisica.config import PASSOS_POR_ENVIO, VELOCIDADE_CNC
 
 # SETAR PARAMETROS GLBOAIS
 global state
@@ -43,6 +46,10 @@ labelcomeco = tk.Label(
 def comecar():
   global state
   global tempc
+  # so deixa comecar depois que a cnc terminou de conectar e fazer o homing
+  if cnc_pronta == False:
+    print("Espere a CNC terminar de conectar")
+    return
   reinicia_jogo()
   tempc = datetime.now()
   print("Começando o jogo.")
@@ -141,6 +148,13 @@ def roda_fisica():
   global state
   global acabou
   global ganhou
+  global espera_cnc
+
+  # espera a cnc levar o foguete ate a partida antes de comecar a fisica
+  if espera_cnc > 0:
+    espera_cnc = espera_cnc - 1
+    mostra_contagem(espera_cnc)
+    return
 
   # botoes viram dois numeros para a fisica
   acelerador = 0
@@ -156,6 +170,9 @@ def roda_fisica():
   for i in range(10):
     estado = fs.passo_simulacao(foguete, planeta, alvo, acelerador, giro)
     passo = passo + 1
+    # a cada PASSOS_POR_ENVIO passos (0,5 s) manda a posicao e o angulo para a cnc
+    if passo % PASSOS_POR_ENVIO == 0:
+      envia_para_cnc(estado)
     if estado["evento"] != "voando":
       break
 
@@ -166,6 +183,7 @@ def roda_fisica():
   if estado["evento"] != "voando":
     state = False
     acabou = True
+    envia_para_cnc(estado)
     mostra_mensagem_fim(estado["evento"])
     if estado["evento"] == "alvo_atingido":
       ganhou = True
@@ -210,9 +228,9 @@ def fim():
   global acabou
   global ganhou
   if(acabou == True and ganhou == False):
-    labelfim.place(x=150, y=150)
+    labelfim.place(relx=0.5, y=110, anchor="center")
   elif(acabou == True and ganhou == True):
-    labelganhou.place(x=150,y=150)
+    labelganhou.place(relx=0.5, y=110, anchor="center")
   janela.after(100,fim)
 
 fim()
@@ -319,7 +337,7 @@ def desenha_rastro(posicao):
 def desenha_placar(combustivel, tempo):
   tela.delete("placar")
   tela.create_text(10, 15, text="Combustivel: %d%%" % combustivel, fill="white", anchor="w", tags="placar")
-  tela.create_text(290, 15, text="Tempo: %.1f s" % tempo, fill="white", anchor="e", tags="placar")
+  tela.create_text(590, 15, text="Tempo: %.1f s" % tempo, fill="white", anchor="e", tags="placar")
 
 # mostra a mensagem de fim de jogo na parte de cima da tela do jogo
 def mostra_mensagem_fim(evento):
@@ -333,7 +351,7 @@ def mostra_mensagem_fim(evento):
     cor = "lime"
   else:
     cor = "red"
-  tela.create_text(150, 150, text=textos[evento], fill=cor, font=("Arial", 14, "bold"))
+  tela.create_text(300, 60, text=textos[evento], fill=cor, font=("Arial", 14, "bold"))
 
 
 # # --REINICIO (Thiago)-- #
@@ -359,8 +377,58 @@ def reinicia_jogo():
   qnt = "COMBUSTIVEL RESTANTE: XXXXXXXXXX"
   hello.set(qnt)
   desenha_cenario()
+  prepara_cnc()
 
 desenha_cenario()
 
+
+# --CNC NO JOGO (Thiago)-- #
+# a cnc conecta em paralelo (thread) para a janela nao travar durante o homing
+# e recebe a posicao e o angulo do foguete a cada PASSOS_POR_ENVIO passos
+conexao = None
+cnc_pronta = False
+ultima_posicao_cnc = np.array([0.0, 0.0])
+espera_cnc = 0
+
+# abre a serial e espera o homing, roda fora da janela para ela nao congelar
+def conecta_cnc():
+  global conexao
+  global cnc_pronta
+  print("CNC: conectando e fazendo o homing...")
+  try:
+    conexao = cnc.inicia_conexao()
+    print("CNC: pronta, pode apertar COMECAR")
+  except Exception as erro:
+    # sem cnc o jogo roda so na tela, e as mensagens aparecem no terminal
+    print("CNC: nao conectou (", erro, "), o jogo vai rodar so na tela")
+    cnc.MODO_TESTE = True
+  cnc_pronta = True
+
+# manda a posicao e o angulo do foguete para a cnc, se ele estiver dentro da mesa
+def envia_para_cnc(estado):
+  global ultima_posicao_cnc
+  posicao_cnc = cnc.posicao_para_cnc(estado["posicao"])
+  if posicao_cnc is None:
+    return
+  mensagem = cnc.cria_mensagem(posicao_cnc, cnc.angulo_para_cnc(estado["angulo"]))
+  cnc.envia_posicao(conexao, mensagem, espera=0)
+  ultima_posicao_cnc = posicao_cnc
+
+# manda o foguete para a partida e calcula quantos ciclos de 0,1 s esperar ate ele chegar
+def prepara_cnc():
+  global espera_cnc
+  posicao_partida = cnc.posicao_para_cnc(foguete["posicao"])
+  distancia = np.linalg.norm(posicao_partida - ultima_posicao_cnc)
+  envia_para_cnc(foguete)
+  espera_cnc = int((distancia / VELOCIDADE_CNC + 1.0) * 10)
+
+# escreve na tela quantos segundos faltam para a cnc chegar na partida
+def mostra_contagem(ciclos):
+  tela.delete("contagem")
+  if ciclos > 0:
+    tela.create_text(300, 60, text="CNC posicionando o foguete... %d" % (ciclos // 10 + 1), fill="yellow", font=("Arial", 14, "bold"), tags="contagem")
+
+threading.Thread(target=conecta_cnc, daemon=True).start()
 janela.mainloop()
+cnc.finaliza_conexao(conexao)
 
