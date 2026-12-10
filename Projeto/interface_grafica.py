@@ -24,8 +24,8 @@ global segurardir
 segurarcima = False
 seguraresq = False
 segurardir = False
-global planeta
-planeta = fc.planeta
+global planetas
+planetas = [fc.planeta]
 global foguete
 foguete = fc.foguete
 global ang
@@ -36,7 +36,7 @@ alvo = fc.alvo
 
 janela = tk.Tk()
 janela.title("Interface Gráfica")
-janela.geometry("650x300")
+janela.geometry("650x600")
 
 labelcomeco = tk.Label(
     janela,
@@ -50,6 +50,12 @@ def comecar():
   # so deixa comecar depois que a cnc terminou de conectar e fazer o homing
   if cnc_pronta == False:
     print("Espere a CNC terminar de conectar")
+    return
+  # monta o cenario escolhido nas barras e so comeca se os valores forem validos
+  erro = monta_cenario()
+  if erro is not None:
+    desenha_cenario()
+    mostra_erro(erro)
     return
   reinicia_jogo()
   tempc = datetime.now()
@@ -170,7 +176,7 @@ def roda_fisica():
   # PASSOS_POR_CICLO passos de 0,01 s a cada 0,1 s do checagem
   # com 10 o jogo roda em tempo real, com 5 em camera lenta para a cnc conseguir acompanhar
   for i in range(PASSOS_POR_CICLO):
-    estado = fs.passo_simulacao(foguete, planeta, alvo, acelerador, giro)
+    estado = fs.passo_simulacao(foguete, planetas, alvo, acelerador, giro)
     passo = passo + 1
     if estado["evento"] != "voando":
       break
@@ -271,6 +277,116 @@ botao5.bind('<ButtonRelease-1>',soltardireita)
 
 
 
+# --PARAMETROS DA SIMULACAO (Thiago)-- #
+# barras com opcoes fixas para o jogador montar o cenario antes de apertar COMECAR
+# a gravidade de cada planeta e proporcional a real, com a Terra valendo 300 mm/s2 na escala do projeto
+
+# (nome, gravidade real em m/s2, cor na tela)
+OPCOES_PLANETA = [
+  ("Lua", 1.62, "gray70"),
+  ("Marte", 3.71, "orangered"),
+  ("Venus", 8.87, "gold"),
+  ("Terra", 9.81, "royalblue"),
+  ("Saturno", 10.44, "khaki"),
+  ("Netuno", 11.15, "deepskyblue"),
+  ("Jupiter", 24.79, "sandybrown"),
+]
+# raio do planeta em mm
+OPCOES_RAIO = [20.0, 25.0, 30.0, 35.0, 40.0, 50.0]
+# altura (y em mm) da partida do foguete, no lado esquerdo, e do alvo, no lado direito
+OPCOES_ALTURA = [150.0, 100.0, 50.0, 0.0, -50.0, -100.0, -150.0]
+# lugares do 2o planeta, longe do 1o planeta (que fica no centro), da partida e do alvo
+OPCOES_POSICAO_PLANETA_2 = [
+  ("esquerda alto", [-200.0, 100.0]),
+  ("esquerda baixo", [-200.0, -100.0]),
+  ("centro alto", [0.0, 140.0]),
+  ("centro baixo", [0.0, -140.0]),
+  ("direita alto", [200.0, 100.0]),
+  ("direita baixo", [200.0, -100.0]),
+]
+
+# cria uma barra com um titulo em cima e um texto do lado com a opcao escolhida
+# a barra vai de 0 ate o numero de opcoes - 1, anda de 1 em 1 e nao mostra o numero
+def cria_barra(titulo, quantidade, inicial, x, y):
+  tk.Label(janela, text=titulo).place(x=x, y=y)
+  barra = tk.Scale(janela, from_=0, to=quantidade - 1, resolution=1, orient=tk.HORIZONTAL, showvalue=0, length=180, command=muda_barra)
+  barra.set(inicial)
+  barra.place(x=x, y=y + 22)
+  texto = tk.Label(janela, text="", fg="blue")
+  texto.place(x=x + 190, y=y + 20)
+  return barra, texto
+
+# cria um planeta com o tipo e o tamanho escolhidos nas barras
+def cria_planeta_da_barra(barra_tipo, barra_raio, posicao):
+  nome, gravidade_real, cor = OPCOES_PLANETA[barra_tipo.get()]
+  novo_planeta = fc.cria_planeta(posicao, OPCOES_RAIO[barra_raio.get()], 300.0 * gravidade_real / 9.81)
+  novo_planeta["nome"] = nome
+  novo_planeta["cor"] = cor
+  return novo_planeta
+
+# le as barras e cria os planetas, o foguete (parado, no lado esquerdo) e o alvo (no lado direito)
+# devolve None se estiver tudo certo, ou o texto do erro da validacao
+def monta_cenario():
+  global planetas
+  global foguete
+  global alvo
+  planetas = [cria_planeta_da_barra(barra_tipo_1, barra_raio_1, [0.0, 0.0])]
+  if usa_planeta_2.get() == 1:
+    nome_posicao, posicao = OPCOES_POSICAO_PLANETA_2[barra_posicao_2.get()]
+    planetas.append(cria_planeta_da_barra(barra_tipo_2, barra_raio_2, posicao))
+  foguete = fc.cria_foguete([-350.0, OPCOES_ALTURA[barra_partida.get()]], [0.0, 0.0])
+  alvo = fc.cria_alvo([350.0, OPCOES_ALTURA[barra_alvo.get()]])
+  return fs.valida_parametros(foguete, planetas, alvo)
+
+# escreve do lado de cada barra a opcao que ela esta mostrando
+def atualiza_textos():
+  texto_tipo_1.config(text=OPCOES_PLANETA[barra_tipo_1.get()][0])
+  texto_raio_1.config(text="%d mm" % OPCOES_RAIO[barra_raio_1.get()])
+  texto_partida.config(text="y = %d mm" % OPCOES_ALTURA[barra_partida.get()])
+  texto_alvo.config(text="y = %d mm" % OPCOES_ALTURA[barra_alvo.get()])
+  texto_tipo_2.config(text=OPCOES_PLANETA[barra_tipo_2.get()][0])
+  texto_raio_2.config(text="%d mm" % OPCOES_RAIO[barra_raio_2.get()])
+  texto_posicao_2.config(text=OPCOES_POSICAO_PLANETA_2[barra_posicao_2.get()][0])
+
+# roda sempre que uma barra muda: atualiza os textos e, fora do jogo, redesenha o cenario
+# durante o jogo a barra so vale no proximo COMECAR
+def muda_barra(valor):
+  atualiza_textos()
+  if state == True:
+    return
+  erro = monta_cenario()
+  desenha_cenario()
+  if erro is not None:
+    mostra_erro(erro)
+
+# liga ou desliga as barras do 2o planeta quando a caixa e marcada
+def muda_caixa():
+  if usa_planeta_2.get() == 1:
+    estado_barras = "normal"
+  else:
+    estado_barras = "disabled"
+  barra_tipo_2.config(state=estado_barras)
+  barra_raio_2.config(state=estado_barras)
+  barra_posicao_2.config(state=estado_barras)
+  muda_barra(0)
+
+tk.Label(janela, text="PARAMETROS DA SIMULACAO", font=("Arial", 10, "bold")).place(x=20, y=295)
+barra_tipo_1, texto_tipo_1 = cria_barra("Planeta", len(OPCOES_PLANETA), 3, 20, 320)
+barra_raio_1, texto_raio_1 = cria_barra("Tamanho do planeta", len(OPCOES_RAIO), 2, 20, 380)
+barra_partida, texto_partida = cria_barra("Partida do foguete (lado esquerdo)", len(OPCOES_ALTURA), 3, 340, 320)
+barra_alvo, texto_alvo = cria_barra("Alvo (lado direito)", len(OPCOES_ALTURA), 3, 340, 380)
+
+usa_planeta_2 = tk.IntVar(value=0)
+tk.Checkbutton(janela, text="Usar 2o planeta", variable=usa_planeta_2, command=muda_caixa).place(x=20, y=445)
+barra_tipo_2, texto_tipo_2 = cria_barra("2o planeta", len(OPCOES_PLANETA), 0, 20, 475)
+barra_raio_2, texto_raio_2 = cria_barra("Tamanho do 2o planeta", len(OPCOES_RAIO), 1, 20, 535)
+barra_posicao_2, texto_posicao_2 = cria_barra("Lugar do 2o planeta", len(OPCOES_POSICAO_PLANETA_2), 4, 340, 475)
+barra_tipo_2.config(state="disabled")
+barra_raio_2.config(state="disabled")
+barra_posicao_2.config(state="disabled")
+atualiza_textos()
+
+
 # --TELA DO JOGO (Thiago)-- #
 # janela separada que desenha o jogo, aberta ao lado da janela de comandos
 # a mesa tem 800 x 400 mm e aparece na tela como 600 x 300 pixels
@@ -298,10 +414,18 @@ def desenha_circulo(posicao, raio, cor_dentro, cor_borda):
   raio_tela = raio * ESCALA
   tela.create_oval(x - raio_tela, y - raio_tela, x + raio_tela, y + raio_tela, fill=cor_dentro, outline=cor_borda)
 
-# desenha o que nao muda durante a partida: planeta, alvo e o foguete parado
+# desenha o que nao muda durante a partida: planetas (com o nome embaixo), alvo e o foguete parado
 def desenha_cenario():
   tela.delete("all")
-  desenha_circulo(planeta["posicao"], planeta["raio"], "royalblue", "royalblue")
+  for planeta in planetas:
+    cor = planeta.get("cor", "royalblue")
+    desenha_circulo(planeta["posicao"], planeta["raio"], cor, cor)
+    # o nome fica embaixo do planeta, ou em cima se ele estiver na metade de baixo da mesa
+    x, y = converte_para_tela(planeta["posicao"])
+    distancia_nome = planeta["raio"] * ESCALA + 8
+    if planeta["posicao"][1] < 0:
+      distancia_nome = -distancia_nome
+    tela.create_text(x, y + distancia_nome, text=planeta.get("nome", ""), fill="white", font=("Arial", 8))
   desenha_circulo(alvo["posicao"], alvo["tolerancia"], "", "lime")
   desenha_foguete(foguete, 0)
   desenha_placar(foguete["combustivel"], 0)
@@ -356,9 +480,14 @@ def mostra_mensagem_fim(evento):
     cor = "red"
   tela.create_text(300, 60, text=textos[evento], fill=cor, font=("Arial", 14, "bold"))
 
+# mostra em vermelho, embaixo da tela do jogo, por que o cenario escolhido nao vale
+def mostra_erro(erro):
+  tela.create_text(300, 285, text=erro, fill="red", font=("Arial", 10, "bold"))
+
 
 # # --REINICIO (Thiago)-- #
-# volta tudo para o inicio: foguete novo, relogio zerado, mensagens apagadas e tela redesenhada
+# volta tudo para o inicio: relogio zerado, mensagens apagadas e tela redesenhada
+# o foguete novo ja foi criado pela monta_cenario, com as escolhas das barras
 def reinicia_jogo():
   global foguete
   global passo
@@ -368,7 +497,6 @@ def reinicia_jogo():
   global segurarcima
   global seguraresq
   global segurardir
-  foguete = fc.cria_foguete([100.0, 0.0], [0.0, np.sqrt(planeta["mi"] / 100.0)])
   passo = 0
   segurarcima = False
   seguraresq = False
@@ -382,6 +510,7 @@ def reinicia_jogo():
   desenha_cenario()
   prepara_cnc()
 
+monta_cenario()
 desenha_cenario()
 
 

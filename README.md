@@ -36,7 +36,8 @@ O simulador é voltado para **crianças**, por isso algumas simplificações for
 - [ ] Interface e gráficos do jogo usando a `passo_simulacao` (colega da interface).
 - [ ] Calibrar `VELOCIDADE_CNC`, `ESPERA_HOMING` e `INTERVALO_ENVIO` com a CNC real.
 - [ ] Testar o eletroímã e o foguete impresso em 3D.
-- [ ] Dois planetas e testes com pytest (se der tempo).
+- [x] Até dois planetas por partida, escolhidos nas barras da interface.
+- [ ] Testes com pytest (se der tempo).
 
 **Semana 5 — Entrega (10/12)**
 - [ ] Testes finais, code freeze (07/12), vídeo e README final.
@@ -144,11 +145,12 @@ Os valores fixos da física ficam direto nas funções (veja a tabela seguinte).
 |---|---|---|
 | `aceleracao_gravitacional(foguete, planeta)` | Puxão da gravidade na posição atual | Vetor aceleração (mm/s²) |
 | `aplica_motor(foguete, acelerador, giro)` | Atualiza o ângulo, gasta combustível e calcula o empuxo | Vetor aceleração do motor (mm/s²) |
-| `movimenta_foguete(foguete, planeta, acelerador=0, giro=0)` | Avança um passo de 0,01 s somando gravidade e motor | O foguete atualizado |
+| `lista_de_planetas(planetas)` | Aceita um planeta só ou uma lista com até 2 | Sempre uma lista |
+| `movimenta_foguete(foguete, planetas, acelerador=0, giro=0)` | Avança um passo de 0,01 s somando a gravidade de cada planeta e o motor | O foguete atualizado |
 | `dentro_do_limite(posicao)` | Confere se a posição está dentro da caixa | `True` ou `False` |
-| `valida_parametros(foguete, planeta, alvo)` | Recusa parâmetros impossíveis | Mensagem de erro ou `None` |
-| `verifica_eventos(foguete, planeta, alvo)` | Identifica o que está acontecendo | Nome do evento |
-| `passo_simulacao(foguete, planeta, alvo, acelerador=0, giro=0)` | Passo completo: movimento + eventos | Estado do foguete |
+| `valida_parametros(foguete, planetas, alvo)` | Recusa parâmetros impossíveis | Mensagem de erro ou `None` |
+| `verifica_eventos(foguete, planetas, alvo)` | Identifica o que está acontecendo | Nome do evento |
+| `passo_simulacao(foguete, planetas, alvo, acelerador=0, giro=0)` | Passo completo: movimento + eventos | Estado do foguete |
 
 ### `cnc.py` — comunicação com a CNC
 
@@ -181,12 +183,12 @@ O bloco de teste roda cinco cenários seguidos, com uma pausa entre eles para ma
 
 A interface é do colega do grupo. Ele mesmo chama a `passo_simulacao` com os botões que estão apertados e usa o `estado` que ela devolve para desenhar o jogo. Os botões entram como **dois números inteiros**, sem nenhum dicionário.
 
-### Entrada: `passo_simulacao(foguete, planeta, alvo, acelerador, giro)`
+### Entrada: `passo_simulacao(foguete, planetas, alvo, acelerador, giro)`
 
 | Parâmetro | Tipo | Valores |
 |---|---|---|
 | `foguete` | dict | criado com `cria_foguete(posicao, velocidade)` |
-| `planeta` | dict | criado com `cria_planeta(posicao, raio, gravidade)` |
+| `planetas` | dict ou lista | um planeta criado com `cria_planeta(posicao, raio, gravidade)`, ou uma lista com até 2 |
 | `alvo` | dict | criado com `cria_alvo(posicao)` |
 | `acelerador` | int | `1` = CIMA apertado (motor ligado) · `0` = motor desligado |
 | `giro` | int | `-1` = ESQUERDA apertado · `1` = DIREITA apertado · `0` = nenhum dos dois |
@@ -244,6 +246,19 @@ combustível (%) = máx(0, combustível − 0,25 · acelerador)
 O foguete já guarda o combustível em %, de 100 a 0. Segurar CIMA por 1 s (100 passos) gasta 25%. Girar não gasta combustível. O valor é arredondado em 2 casas a cada passo, para não acumular erro de conta (90 fica 90.0, e não 89.99999999).
 
 A física também protege os botões: qualquer `acelerador` maior que 0 vira 1 (senão 0), e o `giro` vira -1, 0 ou 1.
+
+### Barras de parâmetros e 2º planeta
+
+Antes de apertar COMEÇAR, o jogador monta o cenário com barras de opções fixas, na janela da interface. O planeta 1 fica sempre no centro, o foguete começa parado no lado esquerdo (x = −350) e o alvo fica no lado direito (x = 350).
+
+| Barra | Opções |
+|---|---|
+| Planeta (e 2º planeta) | Lua, Marte, Vênus, Terra, Saturno, Netuno, Júpiter (gravidade proporcional à real, Terra = 300 mm/s²) |
+| Tamanho do planeta | 20, 25, 30, 35, 40 ou 50 mm de raio |
+| Partida do foguete e alvo | y = 150, 100, 50, 0, −50, −100 ou −150 mm |
+| Lugar do 2º planeta | esquerda, centro ou direita, alto ou baixo |
+
+A caixa **Usar 2º planeta** liga as barras do segundo planeta. Fora do jogo, cada mudança redesenha o cenário na hora. Todas as 520.674 combinações das barras passam na `valida_parametros`.
 
 ---
 
@@ -359,10 +374,10 @@ python -m teste_jogada                # teste de jogo com missões e GIFs
 
 ## ⚠️ Limitações e pendências
 
-- Apenas um planeta por partida.
+- No máximo dois planetas por partida.
 - Oscilação numérica de ~0,3% na distância da órbita, causada pelo passo de tempo.
 - Sem confirmação do Arduino: o Python não sabe se um ponto se perdeu. Se os pontos chegarem rápido demais, a fila do Arduino transborda e a trajetória sai deformada.
-- No jogo ao vivo, o foguete anda na velocidade real da física e pode passar de 200 mm/s perto de planetas fortes. Se a CNC não acompanhar, o jogo pode chamar a `passo_simulacao` menos vezes por segundo (câmera lenta).
+- No jogo ao vivo, o jogo roda em câmera lenta (`PASSOS_POR_CICLO = 5`) para a CNC acompanhar. Perto de planetas fortes, como Júpiter, o foguete ainda pode passar da velocidade da CNC.
 - O tanque de 20 L dura só 4 s de motor, e o jogo termina quando ele acaba.
 - `VELOCIDADE_CNC` e `ESPERA_HOMING` ainda são estimativas; precisam ser medidas na CNC real.
 - A interface e os gráficos do jogo estão com o colega da interface.
