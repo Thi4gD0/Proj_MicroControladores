@@ -109,6 +109,7 @@ def checagem():
       angesq()
     elif segurardir == True and state == True:
       angdir()
+    roda_fisica()
   janela.after(100,checagem)
 
 checagem()
@@ -128,6 +129,12 @@ def angdir():
     ang = 0.0
   print(ang)
 
+# --FISICA DO JOGO (Thiago)-- #
+# roda a cada 100 ms dentro do checagem(): le os botoes e calcula a fisica
+
+def roda_fisica():
+  print("cima:", segurarcima, "esq:", seguraresq, "dir:", segurardir)
+
 hello = tk.StringVar()
 comb = tk.Label(janela, textvariable=hello)
 comb.place(x=0,y=0)
@@ -143,7 +150,7 @@ def atualizar_comb():
   if (foguete["combustivel"] >0 and foguete["combustivel"]%10==0 and foguete["combustivel"]<100):
     qnt = "COMBUSTIVEL RESTANTE: " + "X"*(int(foguete["combustivel"]/10))
     hello.set(qnt)
-    foguete = fs.movimenta_foguete(foguete,planeta,1,comando["cima"])
+    #foguete = fs.movimenta_foguete(foguete,planeta,1,comando["cima"])
   elif(foguete["combustivel"]==0): 
     qnt ="ACABOU O COMBUSTIVEL"
     hello.set(qnt)
