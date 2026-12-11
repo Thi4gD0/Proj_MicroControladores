@@ -142,25 +142,15 @@ def angdir():
   print(ang)
 
 # --FISICA DO JOGO (Thiago)-- #
-# roda a cada 100 ms dentro do checagem(): le os botoes e calcula a fisica
+# roda a cada 100 ms dentro do checagem(): le os botoes, calcula a fisica e desenha
 
 global passo
 passo = 0
 
-def roda_fisica():
-  global passo
-  global state
-  global acabou
-  global ganhou
-  global espera_cnc
-
-  # espera a cnc levar o foguete ate a partida antes de comecar a fisica
-  if espera_cnc > 0:
-    espera_cnc = espera_cnc - 1
-    mostra_contagem(espera_cnc)
-    return
-
-  # botoes viram dois numeros para a fisica
+# transforma os botoes apertados nos dois numeros que a fisica entende
+# acelerador: 1 = CIMA apertado, 0 = solto
+# giro: -1 = ESQUERDA, 1 = DIREITA, 0 = nenhum
+def le_botoes():
   acelerador = 0
   giro = 0
   if segurarcima == True:
@@ -169,32 +159,53 @@ def roda_fisica():
     giro = -1
   elif segurardir == True:
     giro = 1
+  return acelerador, giro
 
-  # PASSOS_POR_CICLO passos de 0,01 s a cada 0,1 s do checagem
-  # com 10 o jogo roda em tempo real, com 5 em camera lenta para a cnc conseguir acompanhar
+# termina o jogo: avisa a interface do Gabriel, manda o ultimo ponto para a cnc e mostra a mensagem
+def termina_jogo(estado):
+  global state
+  global acabou
+  global ganhou
+  state = False
+  acabou = True
+  envia_para_cnc(estado)
+  mostra_mensagem_fim(estado["evento"])
+  if estado["evento"] == "alvo_atingido":
+    ganhou = True
+  if estado["evento"] == "sem_combustivel":
+    atualizar_comb()
+
+def roda_fisica():
+  global passo
+  global espera_cnc
+
+  # enquanto a cnc leva o foguete ate a partida, so mostra a contagem
+  if espera_cnc > 0:
+    espera_cnc = espera_cnc - 1
+    mostra_contagem(espera_cnc)
+    return
+
+  acelerador, giro = le_botoes()
+
+  # calcula PASSOS_POR_CICLO passos de 0,01 s (com 5, o jogo roda em camera lenta)
   for i in range(PASSOS_POR_CICLO):
     estado = fs.passo_simulacao(foguete, planetas, alvo, acelerador, giro)
     passo = passo + 1
     if estado["evento"] != "voando":
       break
 
-  # a cada CICLOS_POR_ENVIO ciclos de 0,1 s (0,5 s de verdade) manda a posicao e o angulo para a cnc
-  if passo % (PASSOS_POR_CICLO * CICLOS_POR_ENVIO) == 0:
+  # a cada CICLOS_POR_ENVIO ciclos (0,5 s de verdade) manda a posicao e o angulo para a cnc
+  passos_entre_envios = PASSOS_POR_CICLO * CICLOS_POR_ENVIO
+  if passo % passos_entre_envios == 0:
     envia_para_cnc(estado)
 
+  # cada passo vale 0,01 s de jogo
+  tempo_de_jogo = passo * 0.01
   desenha_foguete(estado, acelerador)
-  desenha_placar(estado["combustivel"], passo * 0.01)
+  desenha_placar(estado["combustivel"], tempo_de_jogo)
 
-  # fim do jogo: avisa a interface do Gabriel mudando as variaveis dele
   if estado["evento"] != "voando":
-    state = False
-    acabou = True
-    envia_para_cnc(estado)
-    mostra_mensagem_fim(estado["evento"])
-    if estado["evento"] == "alvo_atingido":
-      ganhou = True
-    if estado["evento"] == "sem_combustivel":
-      atualizar_comb()
+    termina_jogo(estado)
 
 hello = tk.StringVar()
 comb = tk.Label(janela, textvariable=hello)
@@ -279,7 +290,7 @@ OPCOES_PLANETA = [
 OPCOES_RAIO = [20.0, 25.0, 30.0, 35.0, 40.0, 50.0]
 # altura (y em mm) da partida do foguete, no lado esquerdo, e do alvo, no lado direito
 OPCOES_ALTURA = [150.0, 100.0, 50.0, 0.0, -50.0, -100.0, -150.0]
-# lugares do 2o planeta, longe do 1o planeta (que fica no centro), da partida e do alvo
+# (nome, posicao) dos lugares do 2o planeta, longe do 1o planeta (que fica no centro), da partida e do alvo
 OPCOES_POSICAO_PLANETA_2 = [
   ("esquerda alto", [-200.0, 100.0]),
   ("esquerda baixo", [-200.0, -100.0]),
@@ -303,7 +314,9 @@ def cria_barra(titulo, quantidade, inicial, x, y):
 # cria um planeta com o tipo e o tamanho escolhidos nas barras
 def cria_planeta_da_barra(barra_tipo, barra_raio, posicao):
   nome, gravidade_real, cor = OPCOES_PLANETA[barra_tipo.get()]
-  novo_planeta = fc.cria_planeta(posicao, OPCOES_RAIO[barra_raio.get()], 300.0 * gravidade_real / 9.81)
+  gravidade_no_jogo = 300.0 * gravidade_real / 9.81
+  raio = OPCOES_RAIO[barra_raio.get()]
+  novo_planeta = fc.cria_planeta(posicao, raio, gravidade_no_jogo)
   novo_planeta["nome"] = nome
   novo_planeta["cor"] = cor
   return novo_planeta
@@ -316,8 +329,8 @@ def monta_cenario():
   global alvo
   planetas = [cria_planeta_da_barra(barra_tipo_1, barra_raio_1, [0.0, 0.0])]
   if usa_planeta_2.get() == 1:
-    nome_posicao, posicao = OPCOES_POSICAO_PLANETA_2[barra_posicao_2.get()]
-    planetas.append(cria_planeta_da_barra(barra_tipo_2, barra_raio_2, posicao))
+    posicao_planeta_2 = OPCOES_POSICAO_PLANETA_2[barra_posicao_2.get()][1]
+    planetas.append(cria_planeta_da_barra(barra_tipo_2, barra_raio_2, posicao_planeta_2))
   foguete = fc.cria_foguete([-350.0, OPCOES_ALTURA[barra_partida.get()]], [0.0, 0.0])
   alvo = fc.cria_alvo([350.0, OPCOES_ALTURA[barra_alvo.get()]])
 
@@ -331,8 +344,8 @@ def atualiza_textos():
   texto_raio_2.config(text="%d mm" % OPCOES_RAIO[barra_raio_2.get()])
   texto_posicao_2.config(text=OPCOES_POSICAO_PLANETA_2[barra_posicao_2.get()][0])
 
-# roda sempre que uma barra muda: atualiza os textos e, fora do jogo, redesenha o cenario
-# durante o jogo a barra so vale no proximo COMECAR
+# roda sempre que uma barra muda (o tkinter manda o valor, mas ele nao e usado aqui)
+# atualiza os textos e, fora do jogo, redesenha o cenario; durante o jogo vale so no proximo COMECAR
 def muda_barra(valor):
   atualiza_textos()
   if state == True:
@@ -340,15 +353,17 @@ def muda_barra(valor):
   monta_cenario()
   desenha_cenario()
 
-# liga ou desliga as barras do 2o planeta quando a caixa e marcada
+# liga ("normal") ou desliga ("disabled") as tres barras do 2o planeta
+def muda_estado_barras_planeta_2(estado_barras):
+  for barra in (barra_tipo_2, barra_raio_2, barra_posicao_2):
+    barra.config(state=estado_barras)
+
+# roda quando a caixa "Usar 2o planeta" e marcada ou desmarcada
 def muda_caixa():
   if usa_planeta_2.get() == 1:
-    estado_barras = "normal"
+    muda_estado_barras_planeta_2("normal")
   else:
-    estado_barras = "disabled"
-  barra_tipo_2.config(state=estado_barras)
-  barra_raio_2.config(state=estado_barras)
-  barra_posicao_2.config(state=estado_barras)
+    muda_estado_barras_planeta_2("disabled")
   muda_barra(0)
 
 tk.Label(janela, text="PARAMETROS DA SIMULACAO", font=("Arial", 10, "bold")).place(x=20, y=295)
@@ -362,9 +377,8 @@ tk.Checkbutton(janela, text="Usar 2o planeta", variable=usa_planeta_2, command=m
 barra_tipo_2, texto_tipo_2 = cria_barra("2o planeta", len(OPCOES_PLANETA), 0, 20, 475)
 barra_raio_2, texto_raio_2 = cria_barra("Tamanho do 2o planeta", len(OPCOES_RAIO), 1, 20, 535)
 barra_posicao_2, texto_posicao_2 = cria_barra("Lugar do 2o planeta", len(OPCOES_POSICAO_PLANETA_2), 4, 340, 475)
-barra_tipo_2.config(state="disabled")
-barra_raio_2.config(state="disabled")
-barra_posicao_2.config(state="disabled")
+# as barras do 2o planeta comecam desligadas, porque a caixa comeca desmarcada
+muda_estado_barras_planeta_2("disabled")
 atualiza_textos()
 
 
@@ -395,23 +409,27 @@ def desenha_circulo(posicao, raio, cor_dentro, cor_borda):
   raio_tela = raio * ESCALA
   tela.create_oval(x - raio_tela, y - raio_tela, x + raio_tela, y + raio_tela, fill=cor_dentro, outline=cor_borda)
 
-# desenha o que nao muda durante a partida: planetas (com o nome embaixo), alvo e o foguete parado
+# desenha um planeta com a cor dele e o nome embaixo
+# se o planeta estiver na metade de baixo da mesa, o nome vai para cima dele
+def desenha_planeta(planeta):
+  desenha_circulo(planeta["posicao"], planeta["raio"], planeta["cor"], planeta["cor"])
+  x, y = converte_para_tela(planeta["posicao"])
+  distancia_nome = planeta["raio"] * ESCALA + 8
+  if planeta["posicao"][1] < 0:
+    distancia_nome = -distancia_nome
+  tela.create_text(x, y + distancia_nome, text=planeta["nome"], fill="white", font=("Arial", 8))
+
+# desenha o que nao muda durante a partida: planetas, alvo e o foguete parado
 def desenha_cenario():
   tela.delete("all")
   for planeta in planetas:
-    cor = planeta.get("cor", "royalblue")
-    desenha_circulo(planeta["posicao"], planeta["raio"], cor, cor)
-    # o nome fica embaixo do planeta, ou em cima se ele estiver na metade de baixo da mesa
-    x, y = converte_para_tela(planeta["posicao"])
-    distancia_nome = planeta["raio"] * ESCALA + 8
-    if planeta["posicao"][1] < 0:
-      distancia_nome = -distancia_nome
-    tela.create_text(x, y + distancia_nome, text=planeta.get("nome", ""), fill="white", font=("Arial", 8))
+    desenha_planeta(planeta)
   desenha_circulo(alvo["posicao"], alvo["tolerancia"], "", "lime")
   desenha_foguete(foguete, 0)
   desenha_placar(foguete["combustivel"], 0)
 
 # calcula os 3 pontos do triangulo do foguete, com o bico apontando para o angulo da nave
+# as duas pontas de tras ficam 2,5 rad (uns 143 graus) para cada lado do bico
 def calcula_pontas_foguete(posicao, angulo):
   tamanho = 15
   bico = posicao + tamanho * np.array([np.cos(angulo), np.sin(angulo)])
@@ -424,7 +442,7 @@ def calcula_pontas_foguete(posicao, angulo):
     pontos.append(y)
   return pontos
 
-# apaga o foguete antigo e desenha na posicao nova
+# apaga o foguete antigo, deixa o rastro e desenha o foguete na posicao nova
 # laranja com o motor ligado, branco com o motor desligado
 def desenha_foguete(estado, acelerador):
   tela.delete("foguete")
@@ -432,9 +450,9 @@ def desenha_foguete(estado, acelerador):
     cor = "orange"
   else:
     cor = "white"
-  desenha_rastro(estado["posicao"])  
-  tela.create_polygon(calcula_pontas_foguete(estado["posicao"], estado["angulo"]), fill=cor, tags="foguete")
-
+  desenha_rastro(estado["posicao"])
+  pontos = calcula_pontas_foguete(estado["posicao"], estado["angulo"])
+  tela.create_polygon(pontos, fill=cor, tags="foguete")
 
 # deixa um pontinho cinza por onde o foguete passa (o rastro nao e apagado)
 def desenha_rastro(posicao):
@@ -448,6 +466,7 @@ def desenha_placar(combustivel, tempo):
   tela.create_text(590, 15, text="Tempo: %.1f s" % tempo, fill="white", anchor="e", tags="placar")
 
 # mostra a mensagem de fim de jogo na parte de cima da tela do jogo
+# verde se ganhou, vermelho se perdeu
 def mostra_mensagem_fim(evento):
   textos = {
     "alvo_atingido": "VOCE GANHOU!",
@@ -462,11 +481,10 @@ def mostra_mensagem_fim(evento):
   tela.create_text(300, 60, text=textos[evento], fill=cor, font=("Arial", 14, "bold"))
 
 
-# # --REINICIO (Thiago)-- #
-# volta tudo para o inicio: relogio zerado, mensagens apagadas e tela redesenhada
+# --REINICIO (Thiago)-- #
+# chamada pelo COMECAR: volta tudo para o inicio e leva o foguete da cnc para a partida
 # o foguete novo ja foi criado pela monta_cenario, com as escolhas das barras
 def reinicia_jogo():
-  global foguete
   global passo
   global acabou
   global ganhou
@@ -474,10 +492,12 @@ def reinicia_jogo():
   global segurarcima
   global seguraresq
   global segurardir
+  # zera o relogio e solta os botoes (para nenhum botao ficar preso da partida anterior)
   passo = 0
   segurarcima = False
   seguraresq = False
   segurardir = False
+  # apaga as mensagens e o combustivel da interface do Gabriel
   acabou = False
   ganhou = False
   labelfim.place_forget()
@@ -487,6 +507,7 @@ def reinicia_jogo():
   desenha_cenario()
   prepara_cnc()
 
+# monta e desenha o cenario das barras assim que o programa abre
 monta_cenario()
 desenha_cenario()
 
@@ -499,14 +520,14 @@ cnc_pronta = False
 ultima_posicao_cnc = np.array([0.0, 0.0])
 espera_cnc = 0
 
-# abre a serial e espera o homing, roda fora da janela para ela nao congelar
+# abre a serial, espera o homing e ja leva o foguete para a partida
+# roda fora da janela (thread) para ela nao congelar
 def conecta_cnc():
   global conexao
   global cnc_pronta
   print("CNC: conectando e fazendo o homing...")
   try:
     conexao = cnc.inicia_conexao()
-    # ja leva o foguete para a partida, assim o COMECAR quase nao precisa esperar
     print("CNC: levando o foguete para a partida...")
     sleep(leva_para_partida())
     print("CNC: pronta, pode apertar COMECAR")
@@ -517,15 +538,13 @@ def conecta_cnc():
   cnc_pronta = True
 
 # manda a posicao e o angulo do foguete para a cnc
-# se o foguete saiu da mesa, manda o ponto da borda por onde ele saiu (5 mm antes do limite)
+# se o foguete saiu da mesa, a posicao e presa na borda (5 mm antes do limite)
 def envia_para_cnc(estado):
   global ultima_posicao_cnc
-  posicao = np.clip(estado["posicao"], [-395.0, -195.0], [395.0, 195.0])
-  posicao_cnc = cnc.posicao_para_cnc(posicao)
-  if posicao_cnc is None:
-    return
-  mensagem = cnc.cria_mensagem(posicao_cnc, cnc.angulo_para_cnc(estado["angulo"]))
-  cnc.envia_posicao(conexao, mensagem)
+  posicao_na_mesa = np.clip(estado["posicao"], [-395.0, -195.0], [395.0, 195.0])
+  posicao_cnc = cnc.posicao_para_cnc(posicao_na_mesa)
+  angulo_cnc = cnc.angulo_para_cnc(estado["angulo"])
+  cnc.envia_posicao(conexao, cnc.cria_mensagem(posicao_cnc, angulo_cnc))
   ultima_posicao_cnc = posicao_cnc
 
 # manda o foguete para a partida e devolve quantos segundos a cnc leva para chegar la
@@ -537,18 +556,20 @@ def leva_para_partida():
     return 0.0
   return distancia / VELOCIDADE_CNC
 
-# no COMECAR: leva o foguete para a partida e espera ele chegar, com meio segundo de folga
+# no COMECAR: leva o foguete para a partida e calcula quantos ciclos de 0,1 s esperar
+# com meio segundo de folga para a cnc terminar de chegar
 def prepara_cnc():
   global espera_cnc
-  espera_cnc = int((leva_para_partida() + 0.5) * 10)
+  segundos_de_espera = leva_para_partida() + 0.5
+  espera_cnc = int(segundos_de_espera * 10)
 
 # escreve na tela quantos segundos faltam para a cnc chegar na partida
 def mostra_contagem(ciclos):
   tela.delete("contagem")
   if ciclos > 0:
-    tela.create_text(300, 60, text="CNC posicionando o foguete... %d" % (ciclos // 10 + 1), fill="yellow", font=("Arial", 14, "bold"), tags="contagem")
+    segundos_restantes = ciclos // 10 + 1
+    tela.create_text(300, 60, text="CNC posicionando o foguete... %d" % segundos_restantes, fill="yellow", font=("Arial", 14, "bold"), tags="contagem")
 
 threading.Thread(target=conecta_cnc, daemon=True).start()
 janela.mainloop()
 cnc.finaliza_conexao(conexao)
-
