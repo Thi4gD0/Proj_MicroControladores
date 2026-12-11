@@ -1,29 +1,14 @@
-# valores fixos da fisica (mesa 800 x 400 mm, passo de 0,01 s, motor, giro,
-# combustivel e corpos de exemplo) ficam direto nas funcoes do corpos.py e do simulacao.py
-# aqui ficam so os valores que mudam na calibracao da cnc e dos testes
-
-
-# --Animacao-- #
-# passos da fisica por quadro do gif (10 passos = 0,1 s)
-PASSOS_POR_QUADROS = 10
+# valores fixos da fisica (mesa 800 x 400 mm, passo de 0,01 s, motor, giro
+# e combustivel) ficam direto nas funcoes do corpos.py e do simulacao.py
+# aqui ficam so os valores que mudam na calibracao da cnc e do jogo ao vivo
 
 
 # --Comunicacao Serial-- #
 # endereco da porta do arduino
 PORTA_SERIAL = "COM5"
 
-# Liga ou desliga os teste
+# True imprime as mensagens no terminal em vez de enviar para a cnc
 MODO_TESTE = False
-
-# define a cada quantos passos do calculo da fisica
-# um passo vai para cnc
-PASSOS_POR_ENVIO = 50
-
-# tempo de espera em seg entre um ponto e outro
-INTERVALO_ENVIO = 0.6
-
-# tempo de espera em seg depois do primeiro ponto
-ESPERA_INICIAL = 5.0
 
 
 # --cnc-- #

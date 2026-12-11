@@ -24,14 +24,15 @@ global segurardir
 segurarcima = False
 seguraresq = False
 segurardir = False
+# valores iniciais, trocados pela monta_cenario com as escolhas das barras
 global planetas
-planetas = [fc.planeta]
+planetas = []
 global foguete
-foguete = fc.foguete
+foguete = fc.cria_foguete([-350.0, 0.0], [0.0, 0.0])
 global ang
-ang = foguete["angulo"]
+ang = 0.0
 global alvo
-alvo = fc.alvo
+alvo = fc.cria_alvo([350.0, 0.0])
 
 
 janela = tk.Tk()
@@ -51,12 +52,8 @@ def comecar():
   if cnc_pronta == False:
     print("Espere a CNC terminar de conectar")
     return
-  # monta o cenario escolhido nas barras e so comeca se os valores forem validos
-  erro = monta_cenario()
-  if erro is not None:
-    desenha_cenario()
-    mostra_erro(erro)
-    return
+  # monta o cenario escolhido nas barras
+  monta_cenario()
   reinicia_jogo()
   tempc = datetime.now()
   print("Começando o jogo.")
@@ -214,7 +211,6 @@ def atualizar_comb():
   if (foguete["combustivel"] >0 and foguete["combustivel"]%10==0 and foguete["combustivel"]<100):
     qnt = "COMBUSTIVEL RESTANTE: " + "X"*(int(foguete["combustivel"]/10))
     hello.set(qnt)
-    #foguete = fs.movimenta_foguete(foguete,planeta,1,comando["cima"])
   elif(foguete["combustivel"]==0): 
     qnt ="ACABOU O COMBUSTIVEL"
     hello.set(qnt)
@@ -261,18 +257,6 @@ botao5 = tk.Button(janela, text="DIREITA")
 botao5.place(x=550, y=200)
 botao5.bind('<ButtonPress-1>',apertardireita)
 botao5.bind('<ButtonRelease-1>',soltardireita)
-
-
-#labelparametro = tk.Label(
-#    janela,
-#    text="PARAMETRO",
-#    fg="black"
-#)
-
-#labelparametro.place(x=250, y=150)
-
-#slider = tk.Scale(janela, from_=0, to=100, orient=tk.HORIZONTAL)
-#slider.place(x=250, y=170)
 
 
 
@@ -325,7 +309,7 @@ def cria_planeta_da_barra(barra_tipo, barra_raio, posicao):
   return novo_planeta
 
 # le as barras e cria os planetas, o foguete (parado, no lado esquerdo) e o alvo (no lado direito)
-# devolve None se estiver tudo certo, ou o texto do erro da validacao
+# as barras so tem opcoes fixas que ja foram testadas, entao o cenario sempre e valido
 def monta_cenario():
   global planetas
   global foguete
@@ -336,7 +320,6 @@ def monta_cenario():
     planetas.append(cria_planeta_da_barra(barra_tipo_2, barra_raio_2, posicao))
   foguete = fc.cria_foguete([-350.0, OPCOES_ALTURA[barra_partida.get()]], [0.0, 0.0])
   alvo = fc.cria_alvo([350.0, OPCOES_ALTURA[barra_alvo.get()]])
-  return fs.valida_parametros(foguete, planetas, alvo)
 
 # escreve do lado de cada barra a opcao que ela esta mostrando
 def atualiza_textos():
@@ -354,10 +337,8 @@ def muda_barra(valor):
   atualiza_textos()
   if state == True:
     return
-  erro = monta_cenario()
+  monta_cenario()
   desenha_cenario()
-  if erro is not None:
-    mostra_erro(erro)
 
 # liga ou desliga as barras do 2o planeta quando a caixa e marcada
 def muda_caixa():
@@ -480,10 +461,6 @@ def mostra_mensagem_fim(evento):
     cor = "red"
   tela.create_text(300, 60, text=textos[evento], fill=cor, font=("Arial", 14, "bold"))
 
-# mostra em vermelho, embaixo da tela do jogo, por que o cenario escolhido nao vale
-def mostra_erro(erro):
-  tela.create_text(300, 285, text=erro, fill="red", font=("Arial", 10, "bold"))
-
 
 # # --REINICIO (Thiago)-- #
 # volta tudo para o inicio: relogio zerado, mensagens apagadas e tela redesenhada
@@ -548,7 +525,7 @@ def envia_para_cnc(estado):
   if posicao_cnc is None:
     return
   mensagem = cnc.cria_mensagem(posicao_cnc, cnc.angulo_para_cnc(estado["angulo"]))
-  cnc.envia_posicao(conexao, mensagem, espera=0)
+  cnc.envia_posicao(conexao, mensagem)
   ultima_posicao_cnc = posicao_cnc
 
 # manda o foguete para a partida e devolve quantos segundos a cnc leva para chegar la

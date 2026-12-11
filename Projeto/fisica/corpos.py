@@ -1,7 +1,7 @@
 import numpy as np
 
-# funcao que cria um dicionario de planetas, usando sua posicao inicial, raio 
-# e a calcula a constante mi, baseado na constante gravidade que esta no arquivo, corpos.py
+# funcao que cria um dicionario de planeta, com sua posicao, raio
+# e a constante mi = gravidade x raio ao quadrado
 
 def cria_planeta(posicao, raio, gravidade):
     mi = gravidade * raio**2
@@ -33,15 +33,3 @@ def cria_alvo(posicao):
         "tolerancia": 20.0,
     }
     return novo_alvo
-
-# Variaveis / Chamadas
-
-# exemplo padrao: planeta no centro, raio 30 mm e gravidade da Terra na escala do projeto (300 mm/s2)
-# foguete a 100 mm do centro com a velocidade da orbita circular v = raiz(mi / r)
-planeta = cria_planeta([0.0 , 0.0], 30, 300)
-foguete = cria_foguete([100.0 , 0.0], velocidade=[0.0 , np.sqrt(planeta["mi"] / 100.0)])
-alvo = cria_alvo([-100.0 , 0.0])
-
-if __name__ == "__main__":
-    print(foguete["posicao"])
-    print(foguete["velocidade"])
